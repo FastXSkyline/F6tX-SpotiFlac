@@ -24,22 +24,40 @@ double normalizeSpotiFLACGlassClarity(num? value) =>
     ? value.toDouble().clamp(0.0, 1.0)
     : kDefaultSpotiFLACGlassClarity;
 
-enum AppThemeStyle { material, spotiflac }
+enum AppThemeStyle { material, spotiflac, vitrine }
 
 enum SpotiFLACAccent { red, orange, green, teal, blue, purple, pink }
 
-SpotiFLACAccent spotiflacAccentFromString(String? value) =>
-    SpotiFLACAccent.values.firstWhere(
-      (accent) => accent.name == value,
-      orElse: () => SpotiFLACAccent.red,
-    );
+SpotiFLACAccent spotiflacAccentFromString(
+  String? value, {
+  SpotiFLACAccent fallback = SpotiFLACAccent.red,
+}) => SpotiFLACAccent.values.firstWhere(
+  (accent) => accent.name == value,
+  orElse: () => fallback,
+);
 
-/// Style used until the person picks one: SpotiFLAC on macOS, Material on
-/// Windows, Linux and mobile.
-AppThemeStyle defaultAppThemeStyle() =>
-    isDesktopPlatform && defaultTargetPlatform == TargetPlatform.macOS
-    ? AppThemeStyle.spotiflac
-    : AppThemeStyle.material;
+/// Use the Spotify-inspired Vitrine presentation as the iOS starting point.
+/// The original SpotiFLAC style remains the macOS default; other platforms
+/// retain Material until the person chooses another appearance.
+AppThemeStyle defaultAppThemeStyle() {
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    return AppThemeStyle.vitrine;
+  }
+  if (isDesktopPlatform && defaultTargetPlatform == TargetPlatform.macOS) {
+    return AppThemeStyle.spotiflac;
+  }
+  return AppThemeStyle.material;
+}
+
+ThemeMode defaultAppThemeMode() =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? ThemeMode.dark
+    : ThemeMode.system;
+
+SpotiFLACAccent defaultAppThemeAccent() =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? SpotiFLACAccent.green
+    : SpotiFLACAccent.red;
 
 AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values
     .firstWhere((style) => style.name == value, orElse: defaultAppThemeStyle);
@@ -129,14 +147,20 @@ class ThemeSettings {
   };
 
   factory ThemeSettings.fromJson(Map<String, dynamic> json) {
+    final style = themeStyleFromString(json[kThemeStyleKey] as String?);
     return ThemeSettings(
-      themeMode: themeModeFromString(json[kThemeModeKey] as String?),
+      themeMode: json[kThemeModeKey] == null && style == AppThemeStyle.vitrine
+          ? ThemeMode.dark
+          : themeModeFromString(json[kThemeModeKey] as String?),
       useDynamicColor: json[kUseDynamicColorKey] as bool? ?? true,
       seedColorValue: json[kSeedColorKey] as int? ?? kDefaultSeedColor,
       useAmoled: json[kUseAmoledKey] as bool? ?? false,
-      style: themeStyleFromString(json[kThemeStyleKey] as String?),
+      style: style,
       spotiflacAccent: spotiflacAccentFromString(
         json[kSpotiFLACAccentKey] as String?,
+        fallback: style == AppThemeStyle.vitrine
+            ? SpotiFLACAccent.green
+            : SpotiFLACAccent.red,
       ),
       useSystemFont: json[kUseSystemFontKey] as bool? ?? false,
       customFontId: json[kCustomFontIdKey] as String? ?? '',
