@@ -293,7 +293,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       color: foreground,
       fontFamily:
           fontFamily ??
-          (vitrineStyle
+          (vitrineStyle && !useSystemFont
               ? 'Inter'
               : (apple || useSystemFont ? type.textStyle.fontFamily : 'Inter')),
     );
@@ -302,7 +302,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       color: foreground,
       fontFamily:
           fontFamily ??
-          (vitrineStyle
+          (vitrineStyle && !useSystemFont
               ? 'Inter'
               : (apple || useSystemFont
                     ? type.navLargeTitleTextStyle.fontFamily
