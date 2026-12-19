@@ -178,18 +178,20 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Albums',
-                  subtitle: 'Album and downloaded-collection behavior',
+                  subtitle:
+                      'SpotiFLAC has no separate album customization page yet.',
                   icon: Icons.album,
                   color: Colors.green,
-                  page: const LibrarySettingsPage(),
+                  page: null,
                 ),
                 _entry(
                   context,
                   title: 'Artists',
-                  subtitle: 'Artist library and collection behavior',
+                  subtitle:
+                      'SpotiFLAC has no separate artist customization page yet.',
                   icon: Icons.mic,
                   color: Colors.cyan,
-                  page: const LibrarySettingsPage(),
+                  page: null,
                   showDivider: false,
                 ),
               ],
@@ -283,10 +285,10 @@ class ModSettingsPage extends ConsumerWidget {
                   context,
                   title: 'Lock screen',
                   subtitle:
-                      'iOS system media controls and SpotiFLAC player widget',
+                      'iOS lock-screen media controls work natively; there is no separate Vitrine-style page.',
                   icon: Icons.lock,
                   color: Colors.lightBlue,
-                  page: const PlaybackSettingsPage(),
+                  page: null,
                 ),
                 _entry(
                   context,
