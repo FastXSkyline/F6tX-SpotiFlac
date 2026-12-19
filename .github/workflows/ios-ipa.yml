@@ -45,6 +45,7 @@ jobs:
       contents: read
     env:
       SPOTIFLAC_DISCORD_SDK: "0"
+      SPOTIFLAC_DISTRIBUTION_REPO: ${{ vars.DISTRIBUTION_REPO || 'spotiflac-app/spotiflac-releases' }}
 
     steps:
       - name: Check out source
