@@ -101,18 +101,16 @@ class ModSettingsPage extends ConsumerWidget {
                   subtitle:
                       'Use the Spotify-inspired interface throughout SpotiFLAC',
                   value: themeSettings.style == AppThemeStyle.vitrine,
-                  onChanged: (enabled) {
+                  onChanged: (enabled) async {
                     final notifier = ref.read(themeProvider.notifier);
-                    unawaited(
-                      notifier.setStyle(
-                        enabled
-                            ? AppThemeStyle.vitrine
-                            : AppThemeStyle.material,
-                      ),
+                    await notifier.setStyle(
+                      enabled
+                          ? AppThemeStyle.vitrine
+                          : AppThemeStyle.material,
                     );
-                    if (enabled) {
-                      unawaited(notifier.setThemeMode(ThemeMode.dark));
-                    }
+                    await notifier.setThemeMode(
+                      enabled ? ThemeMode.dark : ThemeMode.system,
+                    );
                   },
                 ),
                 _entry(
