@@ -340,6 +340,24 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         color: secondary,
       ),
     );
+    final themeTokens = vitrineStyle
+        ? tokens.copyWith(
+            radiusBadge: 4,
+            radiusThumb: 4,
+            radiusCover: 6,
+            radiusControl: 8,
+            radiusCard: 8,
+            radiusSheet: 16,
+            headerExpandedTitleSize: 30,
+            headerCollapsedTitleSize: 19,
+            rowPaddingH: 16,
+            rowPaddingV: 8,
+            rowPaddingVCompact: 6,
+            rowIconGap: 10,
+            trackRowPaddingV: 8,
+            playerControlGap: 14,
+          )
+        : tokens;
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -355,11 +373,12 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
           fontFamily: fontFamily,
           vitrineStyle: vitrineStyle,
         ),
-        tokens,
+        themeTokens,
       ],
     );
+    final controlRadius = vitrineStyle ? 8.0 : 12.0;
     final controlShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(controlRadius),
     );
     return base.copyWith(
       textTheme: typography,
@@ -414,7 +433,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         filled: true,
         fillColor: grouped,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(controlRadius),
           borderSide: BorderSide.none,
         ),
       ),
@@ -422,7 +441,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         backgroundColor: grouped,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(maxWidth: 640),
-        shape: tokens.sheetShape,
+        shape: themeTokens.sheetShape,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: grouped,
@@ -514,7 +533,9 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
         extensions: [
           for (final extension in theme.extensions.values)
             if (extension is AppTokens)
-              extension.copyWith(radiusCard: 24)
+              extension.copyWith(
+                radiusCard: context.isVitrineStyle ? 8 : 24,
+              )
             else
               extension,
         ],
