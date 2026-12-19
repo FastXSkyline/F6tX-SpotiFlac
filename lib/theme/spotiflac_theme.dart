@@ -16,6 +16,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     this.fontFamily,
     this.glassClarity = kDefaultSpotiFLACGlassClarity,
     this.glassOutlines = true,
+    this.vitrineStyle = false,
   });
 
   final Color? chromeSurface;
@@ -24,6 +25,10 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
   final String? fontFamily;
   final double glassClarity;
   final bool glassOutlines;
+  final bool vitrineStyle;
+
+  static bool isVitrineOf(BuildContext context) =>
+      Theme.of(context).extension<SpotiFLACTheme>()?.vitrineStyle ?? false;
 
   static double glassClarityOf(BuildContext context) =>
       Theme.of(context).extension<SpotiFLACTheme>()?.glassClarity ??
@@ -68,6 +73,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
   static const lightAccent = Color.fromRGBO(204, 46, 51, 1);
   // iOS dark systemRed: accent text stays readable on #1C1C1E cells.
   static const darkAccent = Color.fromRGBO(255, 69, 58, 1);
+  static const spotifyGreen = Color(0xff1ed760);
 
   static Color accentColor(SpotiFLACAccent accent, Brightness brightness) {
     final dark = brightness == Brightness.dark;
@@ -124,7 +130,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
   // key because it controls fonts and route transitions.
   static final _themeCache =
       <
-        (TargetPlatform, Brightness, Color?, SpotiFLACAccent, bool, String?),
+        (TargetPlatform, Brightness, Color?, SpotiFLACAccent, bool, String?, bool),
         ThemeData
       >{};
 
@@ -136,6 +142,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     String? fontFamily,
     double glassClarity = kDefaultSpotiFLACGlassClarity,
     bool glassOutlines = true,
+    bool vitrineStyle = false,
   }) {
     final key = (
       defaultTargetPlatform,
@@ -144,6 +151,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       accent,
       useSystemFont,
       fontFamily,
+      vitrineStyle,
     );
     final cached = _themeCache.remove(key);
     if (cached != null) {
@@ -156,6 +164,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       selectedAccent: accent,
       useSystemFont: useSystemFont,
       fontFamily: fontFamily,
+      vitrineStyle: vitrineStyle,
     );
     if (_themeCache.length >= 16) {
       _themeCache.remove(_themeCache.keys.first);
@@ -204,6 +213,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       fontFamily: preferences?.fontFamily,
       glassClarity: preferences?.glassClarity ?? kDefaultSpotiFLACGlassClarity,
       glassOutlines: preferences?.glassOutlines ?? true,
+      vitrineStyle: preferences?.vitrineStyle ?? false,
     );
   }
 
@@ -213,13 +223,22 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     required SpotiFLACAccent selectedAccent,
     required bool useSystemFont,
     String? fontFamily,
+    bool vitrineStyle = false,
   }) {
     final dark = brightness == Brightness.dark;
-    final accent = accentColor(selectedAccent, brightness);
+    final accent = vitrineStyle
+        ? spotifyGreen
+        : accentColor(selectedAccent, brightness);
     final foreground = dark ? Colors.white : Colors.black;
-    final surface = dark ? Colors.black : Colors.white;
-    final grouped = dark ? const Color(0xff1c1c1e) : const Color(0xfff2f2f7);
-    final secondary = dark ? const Color(0xff98989f) : const Color(0xff6c6c70);
+    final surface = vitrineStyle
+        ? (dark ? const Color(0xff121212) : const Color(0xfff7f7f7))
+        : (dark ? Colors.black : Colors.white);
+    final grouped = vitrineStyle
+        ? (dark ? const Color(0xff181818) : const Color(0xffffffff))
+        : (dark ? const Color(0xff1c1c1e) : const Color(0xfff2f2f7));
+    final secondary = vitrineStyle
+        ? (dark ? const Color(0xffb3b3b3) : const Color(0xff6a6a6a))
+        : (dark ? const Color(0xff98989f) : const Color(0xff6c6c70));
     final scheme =
         ColorScheme.fromSeed(
           seedColor: accent,
@@ -241,11 +260,13 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
           surfaceContainerLow: grouped,
           surfaceContainer: grouped,
           surfaceContainerHigh: chromeSurface == null
-              ? (dark ? const Color(0xff2c2c2e) : grouped)
+              ? (vitrineStyle
+                    ? (dark ? const Color(0xff282828) : const Color(0xffeeeeee))
+                    : (dark ? const Color(0xff2c2c2e) : grouped))
               : Color.lerp(chromeSurface, Colors.black, 0.16),
-          surfaceContainerHighest: dark
-              ? const Color(0xff3a3a3c)
-              : const Color(0xffe5e5ea),
+          surfaceContainerHighest: vitrineStyle
+              ? (dark ? const Color(0xff333333) : const Color(0xffe5e5e5))
+              : (dark ? const Color(0xff3a3a3c) : const Color(0xffe5e5ea)),
           onSurfaceVariant: secondary,
           outline: secondary,
           outlineVariant: dark
@@ -264,16 +285,20 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
       color: foreground,
       fontFamily:
           fontFamily ??
-          (apple || useSystemFont ? type.textStyle.fontFamily : 'Inter'),
+          (vitrineStyle
+              ? 'Inter'
+              : (apple || useSystemFont ? type.textStyle.fontFamily : 'Inter')),
     );
     final display = type.navLargeTitleTextStyle.copyWith(
       inherit: true,
       color: foreground,
       fontFamily:
           fontFamily ??
-          (apple || useSystemFont
-              ? type.navLargeTitleTextStyle.fontFamily
-              : 'Inter'),
+          (vitrineStyle
+              ? 'Inter'
+              : (apple || useSystemFont
+                    ? type.navLargeTitleTextStyle.fontFamily
+                    : 'Inter')),
     );
     // Supply complete styles: replacing a Material role with a bare TextStyle
     // loses its system family and retains Material tracking in other roles.
@@ -328,6 +353,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
           accent: selectedAccent,
           useSystemFont: useSystemFont,
           fontFamily: fontFamily,
+          vitrineStyle: vitrineStyle,
         ),
         tokens,
       ],
@@ -427,6 +453,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     String? fontFamily,
     double? glassClarity,
     bool? glassOutlines,
+    bool? vitrineStyle,
   }) => SpotiFLACTheme(
     chromeSurface: chromeSurface ?? this.chromeSurface,
     accent: accent ?? this.accent,
@@ -434,6 +461,7 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
     fontFamily: fontFamily ?? this.fontFamily,
     glassClarity: glassClarity ?? this.glassClarity,
     glassOutlines: glassOutlines ?? this.glassOutlines,
+    vitrineStyle: vitrineStyle ?? this.vitrineStyle,
   );
 
   @override
@@ -451,11 +479,15 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
         glassOutlines: t < 0.5
             ? glassOutlines
             : other?.glassOutlines ?? glassOutlines,
+        vitrineStyle: t < 0.5
+            ? vitrineStyle
+            : other?.vitrineStyle ?? vitrineStyle,
       );
 }
 
 extension SpotiFLACThemeContext on BuildContext {
   bool get isSpotiFLAC => Theme.of(this).extension<SpotiFLACTheme>() != null;
+  bool get isVitrineStyle => SpotiFLACTheme.isVitrineOf(this);
 }
 
 /// Settings uses iOS's inset grouped surfaces while the music library keeps
@@ -470,8 +502,12 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
     if (!context.isSpotiFLAC) return child;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final background = dark ? Colors.black : const Color(0xfff2f2f7);
-    final group = dark ? const Color(0xff1c1c1e) : Colors.white;
+    final background = context.isVitrineStyle
+        ? (dark ? const Color(0xff121212) : const Color(0xfff7f7f7))
+        : (dark ? Colors.black : const Color(0xfff2f2f7));
+    final group = context.isVitrineStyle
+        ? (dark ? const Color(0xff181818) : Colors.white)
+        : (dark ? const Color(0xff1c1c1e) : Colors.white);
     return Theme(
       data: theme.copyWith(
         scaffoldBackgroundColor: background,
@@ -485,6 +521,10 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
         colorScheme: theme.colorScheme.copyWith(
           surface: background,
           surfaceContainer: group,
+          surfaceContainerLow: group,
+          surfaceContainerHigh: context.isVitrineStyle && dark
+              ? const Color(0xff282828)
+              : theme.colorScheme.surfaceContainerHigh,
         ),
         appBarTheme: theme.appBarTheme.copyWith(backgroundColor: background),
       ),
