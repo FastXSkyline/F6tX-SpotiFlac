@@ -256,6 +256,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     required bool fullScreenCover,
   }) {
     final spotiflac = context.isSpotiFLAC;
+    final vitrine = context.isVitrineStyle;
     final colorScheme = spotiflac
         ? SpotiFLACTheme.fromContext(
             context,
@@ -279,6 +280,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final source = mediaItem.extras?['source']?.toString() ?? '';
     final motionState =
         spotiflac &&
+            !vitrine &&
             ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) &&
             !MediaQuery.disableAnimationsOf(context)
         ? ref.watch(
@@ -301,7 +303,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         motionArtwork == null || (motionRatio != null && motionRatio >= 0.95);
     // Motion artwork is always full-bleed in SpotiFLAC; still covers follow the
     // cover style setting through the same layout, as a square video would.
-    final fullBleed = spotiflac && (motionArtwork != null || fullScreenCover);
+    final fullBleed =
+        spotiflac && !vitrine && (motionArtwork != null || fullScreenCover);
     final screen = MediaQuery.sizeOf(context);
     // A still cover is cropped at the sides to reach down to the title, as
     // in the Material full-screen style; landscape keeps the square card.
@@ -393,7 +396,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
 
     // The embedded desktop player keeps a toolbar for its minimize button,
     // which a route reaches by swiping down instead.
-    final double? spotiflacToolbarHeight = !spotiflac
+    final double? spotiflacToolbarHeight = !spotiflac || vitrine
         ? null
         : widget.embedded
         ? 48
@@ -417,7 +420,21 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               : null,
           toolbarHeight: spotiflacToolbarHeight ?? kToolbarHeight,
           automaticallyImplyLeading: false,
-          title: spotiflac
+          title: vitrine
+              ? Text(
+                  mediaItem.album?.isNotEmpty == true
+                      ? mediaItem.album!
+                      : 'NOW PLAYING',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1,
+                  ),
+                )
+              : spotiflac
               ? MediaQuery.orientationOf(context) == Orientation.landscape ||
                         widget.embedded
                     ? null
@@ -441,7 +458,16 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       : null,
                 ),
           centerTitle: true,
-          leading: spotiflac && !widget.embedded
+          leading: vitrine
+              ? IconButton(
+                  tooltip: _minimizeTooltip(context),
+                  onPressed: _minimize,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down,
+                    color: Colors.white,
+                  ),
+                )
+              : spotiflac && !widget.embedded
               ? null
               : AppIconButton(
                   key: const ValueKey('now-playing-minimize'),
@@ -450,7 +476,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   icon: const AppIcon(Icons.keyboard_arrow_down),
                   onPressed: _minimize,
                 ),
-          actions: spotiflac
+          actions: spotiflac && !vitrine
               ? null
               : [
                   AppIconButton(
@@ -481,7 +507,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           child: Column(
             children: [
               Expanded(
-                child: spotiflac
+                child: spotiflac && !vitrine
                     ? NotificationListener<ScrollUpdateNotification>(
                         onNotification: _onLyricsScroll,
                         child: SpotiFLACPlayerLayout(
@@ -640,6 +666,39 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           ),
           player,
         ],
+      );
+    }
+    if (vitrine) {
+      return HeroMode(
+        enabled: false,
+        child: Theme(
+          data: SpotiFLACTheme.fromContext(
+            context,
+            brightness: Brightness.dark,
+          ),
+          child: ColoredBox(
+            color: colorScheme.surface,
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (event) {
+                if (!_canAutoHideLyricsControls) return;
+                if (_lyricsPointers.isEmpty) _lyricsPointerMoved = false;
+                _lyricsPointers[event.pointer] = event.position;
+                _lyricsIdleTimer?.cancel();
+              },
+              onPointerMove: (event) {
+                final origin = _lyricsPointers[event.pointer];
+                if (origin != null && (event.position - origin).distance > 12) {
+                  _lyricsPointerMoved = true;
+                }
+              },
+              onPointerUp: (event) => _endLyricsInteraction(event.pointer),
+              onPointerCancel: (event) =>
+                  _endLyricsInteraction(event.pointer, cancelled: true),
+              child: player,
+            ),
+          ),
+        ),
       );
     }
     return HeroMode(
