@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/constants/app_info.dart';
+import 'package:spotiflac/models/theme_settings.dart';
+import 'package:spotiflac/providers/theme_provider.dart';
 import 'package:spotiflac/screens/equalizer_screen.dart';
 import 'package:spotiflac/screens/listening_statistics_screen.dart';
 import 'package:spotiflac/screens/settings/about_page.dart';
@@ -17,7 +22,7 @@ import 'package:spotiflac/widgets/settings_group.dart';
 
 /// A Vitrine-inspired control center for features that have a real
 /// implementation in the standalone SpotiFLAC app.
-class ModSettingsPage extends StatelessWidget {
+class ModSettingsPage extends ConsumerWidget {
   const ModSettingsPage({super.key});
 
   static const String _buildCommit = String.fromEnvironment(
@@ -52,7 +57,8 @@ class ModSettingsPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeSettings = ref.watch(themeProvider);
     final buildInfo = 'SpotiFLAC ${AppInfo.displayVersion}\nGit commit: $_buildCommit';
 
     return Scaffold(
@@ -88,13 +94,23 @@ class ModSettingsPage extends StatelessWidget {
           SliverToBoxAdapter(
             child: SettingsGroup(
               children: [
-                _entry(
-                  context,
-                  title: 'Redesigned UI',
-                  subtitle: 'Use the Spotify-inspired interface throughout SpotiFLAC',
+                SettingsSwitchItem(
                   icon: Icons.auto_awesome,
-                  color: Colors.green,
-                  page: const AppearanceSettingsPage(),
+                  title: 'Redesigned UI',
+                  subtitle:
+                      'Use the Spotify-inspired interface throughout SpotiFLAC',
+                  value: themeSettings.style == AppThemeStyle.vitrine,
+                  onChanged: (enabled) {
+                    final notifier = ref.read(themeProvider.notifier);
+                    unawaited(
+                      notifier.setStyle(
+                        enabled ? AppThemeStyle.vitrine : AppThemeStyle.material,
+                      ),
+                    );
+                    if (enabled) {
+                      unawaited(notifier.setThemeMode(ThemeMode.dark));
+                    }
+                  },
                 ),
                 _entry(
                   context,
