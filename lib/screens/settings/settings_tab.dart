@@ -11,6 +11,7 @@ import 'package:spotiflac/screens/settings/profile_settings_page.dart';
 import 'package:spotiflac/screens/settings/about_page.dart';
 import 'package:spotiflac/screens/settings/app_settings_page.dart';
 import 'package:spotiflac/screens/settings/appearance_settings_page.dart';
+import 'package:spotiflac/screens/settings/mod_settings_page.dart';
 import 'package:spotiflac/screens/settings/backup_restore_page.dart';
 import 'package:spotiflac/screens/settings/cache_management_page.dart';
 import 'package:spotiflac/screens/settings/donate_page.dart';
@@ -179,6 +180,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       androidAudio: Platform.isAndroid,
     );
     final groups = [
+      _Group(
+        destinations: [
+          _Destination(
+            icon: Icons.tune_outlined,
+            iconColor: Colors.green,
+            title: 'Mod Settings',
+            subtitle: 'Spotify-inspired appearance and feature controls',
+            keywords: const ['vitrine', 'spotify', 'mods', 'liquid glass'],
+            pageBuilder: () => const ModSettingsPage(),
+          ),
+        ],
+      ),
       _Group(
         destinations: [
           _Destination(
