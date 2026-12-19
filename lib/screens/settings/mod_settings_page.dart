@@ -90,6 +90,14 @@ class ModSettingsPage extends StatelessWidget {
               children: [
                 _entry(
                   context,
+                  title: 'Redesigned UI',
+                  subtitle: 'Use the Spotify-inspired interface throughout SpotiFLAC',
+                  icon: Icons.auto_awesome,
+                  color: Colors.green,
+                  page: const AppearanceSettingsPage(),
+                ),
+                _entry(
+                  context,
                   title: 'Appearance',
                   subtitle: 'Spotify-inspired dark look, accent and Liquid Glass',
                   icon: Icons.palette,
@@ -114,6 +122,14 @@ class ModSettingsPage extends StatelessWidget {
           SliverToBoxAdapter(
             child: SettingsGroup(
               children: [
+                _entry(
+                  context,
+                  title: 'Home',
+                  subtitle: 'Home feed content comes from SpotiFLAC providers; no separate Vitrine Home settings page exists.',
+                  icon: Icons.home,
+                  color: Colors.brown,
+                  page: null,
+                ),
                 _entry(
                   context,
                   title: 'Home & Library',
@@ -166,7 +182,7 @@ class ModSettingsPage extends StatelessWidget {
               children: [
                 _entry(
                   context,
-                  title: 'Karaoke / Sing',
+                  title: 'Karaoke',
                   subtitle: 'Vitrine hooks Spotify Sing; SpotiFLAC currently provides synced lyrics, not the same Sing engine',
                   icon: Icons.mic,
                   color: Colors.deepPurple,
