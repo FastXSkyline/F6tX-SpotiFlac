@@ -251,7 +251,7 @@ class SettingsGroup extends StatelessWidget {
     final decoration = BoxDecoration(
       color: cardColor,
       borderRadius: BorderRadius.circular(
-        context.isSpotiFLAC ? 28 : context.tokens.radiusCard,
+        context.isVitrineStyle ? 8 : context.isSpotiFLAC ? 28 : context.tokens.radiusCard,
       ),
       border: context.isSpotiFLAC
           ? null
