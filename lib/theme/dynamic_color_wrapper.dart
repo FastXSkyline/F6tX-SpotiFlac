@@ -36,6 +36,7 @@ class DynamicColorWrapper extends ConsumerWidget {
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
               glassOutlines: themeSettings.spotiflacGlassOutlines,
+              vitrineStyle: themeSettings.style == AppThemeStyle.vitrine,
             ),
             SpotiFLACTheme.build(
               Brightness.dark,
@@ -44,6 +45,7 @@ class DynamicColorWrapper extends ConsumerWidget {
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
               glassOutlines: themeSettings.spotiflacGlassOutlines,
+              vitrineStyle: themeSettings.style == AppThemeStyle.vitrine,
             ),
             themeSettings.themeMode,
           );
