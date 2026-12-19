@@ -265,7 +265,9 @@ class _HomeContinueListeningCard extends ConsumerWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(context.isVitrineStyle ? 4 : 20),
+                borderRadius: BorderRadius.circular(
+                    context.isVitrineStyle ? 4 : 20,
+                  ),
                 child: SizedBox.square(
                   dimension: _coverSize,
                   child: PlayerArtwork(
@@ -789,7 +791,11 @@ class _HomeShortcutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: container,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.isVitrineStyle ? 8 : 24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(
+          context.isVitrineStyle ? 8 : 24,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
