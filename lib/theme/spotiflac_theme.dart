@@ -130,7 +130,15 @@ class SpotiFLACTheme extends ThemeExtension<SpotiFLACTheme> {
   // key because it controls fonts and route transitions.
   static final _themeCache =
       <
-        (TargetPlatform, Brightness, Color?, SpotiFLACAccent, bool, String?, bool),
+        (
+          TargetPlatform,
+          Brightness,
+          Color?,
+          SpotiFLACAccent,
+          bool,
+          String?,
+          bool,
+        ),
         ThemeData
       >{};
 
