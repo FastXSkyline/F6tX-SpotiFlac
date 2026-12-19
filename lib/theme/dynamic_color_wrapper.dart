@@ -24,11 +24,14 @@ class DynamicColorWrapper extends ConsumerWidget {
     // app, losing its state and briefly mounting a second macOS menu bar.
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
-        if (themeSettings.style == AppThemeStyle.spotiflac) {
+        if (themeSettings.style != AppThemeStyle.material) {
+          final accent = themeSettings.style == AppThemeStyle.vitrine
+              ? SpotiFLACAccent.green
+              : themeSettings.spotiflacAccent;
           return builder(
             SpotiFLACTheme.build(
               Brightness.light,
-              accent: themeSettings.spotiflacAccent,
+              accent: accent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
@@ -36,7 +39,7 @@ class DynamicColorWrapper extends ConsumerWidget {
             ),
             SpotiFLACTheme.build(
               Brightness.dark,
-              accent: themeSettings.spotiflacAccent,
+              accent: accent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
               glassClarity: themeSettings.spotiflacGlassClarity,
