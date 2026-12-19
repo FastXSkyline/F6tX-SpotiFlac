@@ -207,7 +207,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
                       tag: kNowPlayingArtworkHeroTag,
                       child: ClipRRect(
                         key: _artworkKey,
-                        borderRadius: BorderRadius.circular(vitrine ? 4 : spotiflac ? 6 : 12),
+                        borderRadius: BorderRadius.circular(
+                          vitrine
+                              ? 4
+                              : spotiflac
+                              ? 6
+                              : 12,
+                        ),
                         child: SizedBox(
                           width: context.tokens.coverMini,
                           height: context.tokens.coverMini,
