@@ -59,7 +59,8 @@ class ModSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeSettings = ref.watch(themeProvider);
-    final buildInfo = 'SpotiFLAC ${AppInfo.displayVersion}\nGit commit: $_buildCommit';
+    final buildInfo =
+        'SpotiFLAC ${AppInfo.displayVersion}\nGit commit: $_buildCommit';
 
     return Scaffold(
       body: CustomScrollView(
@@ -104,7 +105,9 @@ class ModSettingsPage extends ConsumerWidget {
                     final notifier = ref.read(themeProvider.notifier);
                     unawaited(
                       notifier.setStyle(
-                        enabled ? AppThemeStyle.vitrine : AppThemeStyle.material,
+                        enabled
+                            ? AppThemeStyle.vitrine
+                            : AppThemeStyle.material,
                       ),
                     );
                     if (enabled) {
@@ -123,7 +126,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Tab bar',
-                  subtitle: 'Separate tab ordering and custom-tab controls are not implemented yet',
+                  subtitle:
+                      'Separate tab ordering and custom-tab controls are not implemented yet',
                   icon: Icons.view_carousel,
                   color: Colors.grey,
                   page: null,
@@ -141,7 +145,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Home',
-                  subtitle: 'Home feed content comes from SpotiFLAC providers; no separate Vitrine Home settings page exists.',
+                  subtitle:
+                      'Home feed content comes from SpotiFLAC providers; no separate Vitrine Home settings page exists.',
                   icon: Icons.home,
                   color: Colors.brown,
                   page: null,
@@ -199,7 +204,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Karaoke',
-                  subtitle: 'Vitrine hooks Spotify Sing; SpotiFLAC currently provides synced lyrics, not the same Sing engine',
+                  subtitle:
+                      'Vitrine hooks Spotify Sing; SpotiFLAC currently provides synced lyrics, not the same Sing engine',
                   icon: Icons.mic,
                   color: Colors.deepPurple,
                   page: null,
@@ -207,7 +213,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Spatial voice',
-                  subtitle: 'Requires Spotify-specific audio-session integration',
+                  subtitle:
+                      'Requires Spotify-specific audio-session integration',
                   icon: Icons.surround_sound,
                   color: Colors.indigo,
                   page: null,
@@ -239,7 +246,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Live Activity',
-                  subtitle: 'SpotiFLAC has an iOS player widget; Vitrine Live Activity is a different Spotify integration',
+                  subtitle:
+                      'SpotiFLAC has an iOS player widget; Vitrine Live Activity is a different Spotify integration',
                   icon: Icons.phone_iphone,
                   color: Colors.orange,
                   page: null,
@@ -247,7 +255,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'AirPods gestures',
-                  subtitle: 'Spotify-specific gesture hooks are not available in the standalone player',
+                  subtitle:
+                      'Spotify-specific gesture hooks are not available in the standalone player',
                   icon: Icons.headphones,
                   color: Colors.cyan,
                   page: null,
@@ -273,7 +282,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Lock screen',
-                  subtitle: 'iOS system media controls and SpotiFLAC player widget',
+                  subtitle:
+                      'iOS system media controls and SpotiFLAC player widget',
                   icon: Icons.lock,
                   color: Colors.lightBlue,
                   page: const PlaybackSettingsPage(),
@@ -289,7 +299,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Premium, ads & privacy',
-                  subtitle: 'Spotify Premium and ad-removal hooks do not apply to this standalone app',
+                  subtitle:
+                      'Spotify Premium and ad-removal hooks do not apply to this standalone app',
                   icon: Icons.shield,
                   color: Colors.blue,
                   page: null,
@@ -307,7 +318,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Labs',
-                  subtitle: 'No Vitrine-compatible Labs panel exists in SpotiFLAC yet',
+                  subtitle:
+                      'No Vitrine-compatible Labs panel exists in SpotiFLAC yet',
                   icon: Icons.science,
                   color: Colors.green,
                   page: null,
@@ -315,7 +327,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'All flags',
-                  subtitle: 'Spotify remote-config flags are not part of this app',
+                  subtitle:
+                      'Spotify remote-config flags are not part of this app',
                   icon: Icons.flag,
                   color: Colors.orange,
                   page: null,
@@ -349,7 +362,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Mod',
-                  subtitle: 'SpotiFLAC version, licenses and project information',
+                  subtitle:
+                      'SpotiFLAC version, licenses and project information',
                   icon: Icons.info,
                   color: Colors.grey,
                   page: const AboutPage(),
