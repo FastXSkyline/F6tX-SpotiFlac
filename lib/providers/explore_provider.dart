@@ -25,7 +25,10 @@ final homeFeedExtensionProvider = Provider<Extension?>((ref) {
   if (preferred != null && preferred.isNotEmpty) {
     return available.where((ext) => ext.id == preferred).firstOrNull;
   }
-  return available.firstOrNull;
+  // Prefer the Spotify library feed when it is installed; otherwise retain
+  // the existing first-available extension behavior.
+  return available.where((ext) => ext.id == 'spoiti-lists').firstOrNull ??
+      available.firstOrNull;
 });
 
 class ExploreItem {
