@@ -45,10 +45,18 @@ void main() {
           switched(spotiflacSearch, fromSpotiFLAC: true, showStore: showStore),
           0,
         );
-        for (final index in [0, 1, if (showStore) 2]) {
+        for (final (materialIndex, spotiflacIndex) in [
+          (0, 0),
+          (1, 2),
+          if (showStore) (2, 3),
+        ]) {
           expect(
-            switched(index, fromSpotiFLAC: false, showStore: showStore),
-            index,
+            switched(
+              materialIndex,
+              fromSpotiFLAC: false,
+              showStore: showStore,
+            ),
+            spotiflacIndex,
           );
         }
         // SpotiFLAC phones have no Settings destination.

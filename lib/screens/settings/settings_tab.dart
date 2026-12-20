@@ -864,7 +864,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           SliverToBoxAdapter(
             child: Consumer(
               builder: (context, ref, _) {
-                final profile = ref.watch(userProfileProvider).value;
+                final spotifyMode = context.isSpotiFLAC;
+                final spotifyAccount = spotifyMode
+                    ? ref.watch(spotifyAccountProvider).value
+                    : null;
+                final profile = spotifyMode
+                    ? null
+                    : ref.watch(userProfileProvider).value;
                 return SettingsGroup(
                   margin: margin,
                   children: [
@@ -873,31 +879,45 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         horizontal: 20,
                         vertical: 16,
                       ),
-                      leading: ProfileAvatar(
-                        name: profile?.name ?? '',
-                        photoPath: profile?.photoPath,
-                        size: 64,
-                      ),
+                      leading: spotifyMode
+                          ? const SpotifyProfileAvatar(size: 64)
+                          : ProfileAvatar(
+                              name: profile?.name ?? '',
+                              photoPath: profile?.photoPath,
+                              size: 64,
+                            ),
                       title: Text(
-                        profile?.name.isNotEmpty == true
-                            ? profile!.name
-                            : context.l10n.profileSetUp,
+                        spotifyMode
+                            ? (spotifyAccount?.displayName ?? 'Spotify account')
+                            : (profile?.name.isNotEmpty == true
+                                ? profile!.name
+                                : context.l10n.profileSetUp),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      subtitle:
-                          profile?.name.isNotEmpty == true ||
-                              profile?.photoPath?.isNotEmpty == true
-                          ? null
-                          : Text(context.l10n.profileEdit),
+                      subtitle: spotifyMode
+                          ? Text(
+                              spotifyAccount == null
+                                  ? 'Connect your Spotify account'
+                                  : 'Spotify account',
+                            )
+                          : (profile?.name.isNotEmpty == true ||
+                                  profile?.photoPath?.isNotEmpty == true
+                              ? null
+                              : Text(context.l10n.profileEdit)),
                       trailing: const AppIcon(Icons.chevron_right),
-                      onTap: profile == null
-                          ? null
-                          : () => _navigateTo(
+                      onTap: spotifyMode
+                          ? () => _navigateTo(
                               context,
-                              ProfileSettingsPage(profile: profile),
-                            ),
+                              const SpotifyAccountPage(),
+                            )
+                          : profile == null
+                              ? null
+                              : () => _navigateTo(
+                                  context,
+                                  ProfileSettingsPage(profile: profile),
+                                ),
                     ),
                   ],
                 );

@@ -17,7 +17,6 @@ import 'package:spotiflac/providers/playback_notification_provider.dart';
 import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
 import 'package:spotiflac/providers/track_provider.dart';
-import 'package:spotiflac/providers/spotify_account_provider.dart';
 import 'package:spotiflac/providers/preview_player_provider.dart';
 import 'package:spotiflac/screens/home_tab.dart';
 import 'package:spotiflac/screens/library_tracks_folder_screen.dart';
