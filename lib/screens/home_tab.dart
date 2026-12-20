@@ -785,6 +785,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
     final hasExploreContent =
         _showsHome &&
         ref.watch(exploreProvider.select((s) => s.sections.isNotEmpty));
+    final homeFeedError = _showsHome
+        ? ref.watch(exploreProvider.select((s) => s.error))
+        : null;
     final explorePending =
         _showsHome &&
         ref.watch(
@@ -875,7 +878,17 @@ class _HomeTabState extends ConsumerState<HomeTab>
         !homeFeedDisabled &&
         !hasExploreContent &&
         (isSearchProviderLoading || (hasHomeFeedExtension && explorePending));
-    final showFeedSurface = showExplore || showExploreLoading;
+    final showExploreError =
+        _showsHome &&
+        !hasActualResults &&
+        !isLoading &&
+        !hasActiveSearchSurface &&
+        !showRecentAccess &&
+        !homeFeedDisabled &&
+        !hasExploreContent &&
+        homeFeedError != null;
+    final showFeedSurface =
+        showExplore || showExploreLoading || showExploreError;
     // Only a surface with a search field asks for a search provider. The
     // SpotiFLAC Home browses without one, so it never stops at this prompt.
     final showEmptyHomeState =
@@ -953,7 +966,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
       child: Scaffold(
         body: AppRefreshIndicator(
           onRefresh: () => ref.read(exploreProvider.notifier).refresh(),
-          notificationPredicate: (notification) => showExplore,
+          notificationPredicate: (notification) =>
+              showExplore || showExploreError,
           child: CustomScrollView(
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1003,6 +1017,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
               ),
               if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
               if (showExploreLoading) _buildExploreLoadingSliver(),
+              if (showExploreError)
+                _buildExploreErrorSliver(homeFeedError!),
               if (_showsSearch && !showLibraryResults)
                 _buildSearchResultsSliver(
                   colorScheme: colorScheme,

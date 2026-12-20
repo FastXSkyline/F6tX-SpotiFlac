@@ -193,18 +193,19 @@ class _SearchShell extends StatefulWidget {
 }
 
 class _SearchShellState extends State<_SearchShell> {
-  final _pages = PageController(initialPage: 1);
+  late final PageController _pages;
   GlobalKey<NavigatorState> get _navigatorKey => widget.separateSearch
       ? ShellNavigationService.searchTabNavigatorKey
       : ShellNavigationService.homeTabNavigatorKey;
-  int get _searchIndex => widget.separateSearch ? (widget.showRepo ? 3 : 2) : 0;
+  int get _searchIndex => widget.separateSearch ? 1 : 0;
   late final _observer = ShellChromeObserver(_navigatorKey);
 
   @override
   void initState() {
     super.initState();
+    _pages = PageController(initialPage: widget.separateSearch ? 2 : 1);
     ShellNavigationService.syncState(
-      currentTabIndex: 1,
+      currentTabIndex: widget.separateSearch ? 2 : 1,
       showRepoTab: widget.showRepo,
       showSearchTab: widget.separateSearch,
     );
@@ -240,7 +241,7 @@ class _SearchShellState extends State<_SearchShell> {
         Expanded(
           child: PageView.builder(
             controller: _pages,
-            itemCount: widget.separateSearch ? _searchIndex + 1 : 2,
+            itemCount: widget.separateSearch ? 3 : 2,
             itemBuilder: (_, index) => index != _searchIndex
                 ? const Text('Library')
                 : Navigator(

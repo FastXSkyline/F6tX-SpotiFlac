@@ -20,7 +20,7 @@ void main() {
       'switching styles keeps the tab, not the index (store: $showStore)',
       () {
         final materialSettings = showStore ? 3 : 2;
-        final spotiflacSearch = showStore ? 3 : 2;
+        const spotiflacSearch = 1;
         final spotiflacSettings = showStore ? 4 : 3;
 
         // Material Settings stays Settings instead of becoming Search.
@@ -65,7 +65,8 @@ void main() {
     );
   }
 
-  test('SpotiFLAC Search maps to its own tab', () {
-    expect(shellTabAt(2, spotiflac: true, showStore: false), ShellTab.search);
+  test('SpotiFLAC Search follows Home and precedes Library', () {
+    expect(shellTabAt(1, spotiflac: true, showStore: false), ShellTab.search);
+    expect(shellTabAt(2, spotiflac: true, showStore: false), ShellTab.library);
   });
 }
