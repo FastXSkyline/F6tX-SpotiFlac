@@ -462,15 +462,14 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
             ),
           ),
           if (Platform.isIOS || Platform.isMacOS) ...[
-            section(const SettingsSectionHeader(title: 'Effects')),
+            section(SettingsSectionHeader(title: context.l10n.equalizerEffects)),
             section(
               SettingsGroup(
                 children: [
                   _SliderTile(
                     icon: Icons.surround_sound_outlined,
-                    title: 'Reverb',
-                    subtitle:
-                        'Adds room ambience and a natural decay. Requires Equalizer to be enabled.',
+                    title: context.l10n.equalizerReverb,
+                    subtitle: context.l10n.equalizerReverbDescription,
                     value: settings.reverb,
                     min: 0,
                     max: 100,
