@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spotiflac/l10n/app_localizations.dart';
 import 'package:spotiflac/models/library_collections.dart';
 import 'package:spotiflac/providers/music_player_provider.dart';
+import 'package:spotiflac/providers/spotify_account_provider.dart';
 import 'package:spotiflac/providers/system_volume_provider.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/services/user_profile_store.dart';
@@ -123,6 +124,14 @@ void main() {
         desktopSidebarPlaylistsProvider.overrideWithValue([_playlist]),
         desktopSidebarProfileProvider.overrideWithValue(
           const UserProfile(name: 'Ada Lovelace'),
+        ),
+        spotifyAccountProvider.overrideWith(
+          (ref) async => const SpotifyAccount(
+            id: 'ada-lovelace',
+            displayName: 'Ada Lovelace',
+            imageUrl: '',
+            spotifyUrl: '',
+          ),
         ),
       ];
 
@@ -388,7 +397,7 @@ void main() {
     ) async {
       await pumpShell(tester, spotiflac: true, width: 1400);
 
-      expect(find.byTooltip('library (Ctrl+2)'), findsOneWidget);
+      expect(find.byTooltip('library (Ctrl+3)'), findsOneWidget);
       expect(find.byTooltip('settings (Ctrl+5)'), findsOneWidget);
       await tester.tap(find.text('library'));
       await tester.tap(find.byKey(const ValueKey('desktop-sidebar-settings')));
@@ -416,7 +425,7 @@ void main() {
       expect(find.text('Playlists'), findsOneWidget);
       expect(find.text('library'), findsNothing);
       // The first Library page stands for Library and takes its shortcut.
-      expect(find.byTooltip('Recently Added (Ctrl+2)'), findsOneWidget);
+      expect(find.byTooltip('Recently Added (Ctrl+3)'), findsOneWidget);
       await tester.tap(find.text('Albums'));
       await tester.tap(find.text('All Playlists'));
       await tester.tap(find.text('Road trip'));
@@ -556,7 +565,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.comma, control: true);
       await press(tester, LogicalKeyboardKey.keyF, control: true);
       expect(requested, [
-        ShellTab.library,
+        ShellTab.search,
         ShellTab.home,
         ShellTab.settings,
         ShellTab.search,
