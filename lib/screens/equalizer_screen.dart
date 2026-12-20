@@ -461,6 +461,29 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
               ],
             ),
           ),
+          if (Platform.isIOS || Platform.isMacOS) ...[
+            section(const SettingsSectionHeader(title: 'Effects')),
+            section(
+              SettingsGroup(
+                children: [
+                  _SliderTile(
+                    icon: Icons.surround_sound_outlined,
+                    title: 'Reverb',
+                    subtitle:
+                        'Adds room ambience and a natural decay. Requires Equalizer to be enabled.',
+                    value: settings.reverb,
+                    min: 0,
+                    max: 100,
+                    step: 1,
+                    unit: '%',
+                    signed: false,
+                    last: true,
+                    onChanged: (v) => update(settings.copyWith(reverb: v)),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (spotiflac) ...[
             // iOS keeps a destructive command in its own group at the end.
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
