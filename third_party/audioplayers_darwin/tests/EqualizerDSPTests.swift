@@ -38,14 +38,14 @@ import Foundation
     let compressed = rms(engine(["compressor": true, "threshold": -30.0, "ratio": 10.0]), amplitude: 0.8, seconds: 2)
     assert(compressed < 0.15, "Compressor must attenuate sustained loud audio")
     let reverb = engine(["reverb": 70.0])
-    frame = [1.0, 1.0]
-    reverb.processFrame(&frame, channels: 2)
+    var reverbFrame = [1.0, 1.0]
+    reverb.processFrame(&reverbFrame, channels: 2)
     var reverbTail = 0.0
     for _ in 0..<12000 {
-      frame = [0.0, 0.0]
-      reverb.processFrame(&frame, channels: 2)
-      reverbTail = max(reverbTail, max(abs(frame[0]), abs(frame[1])))
-      assert(frame.allSatisfy { $0.isFinite })
+      reverbFrame = [0.0, 0.0]
+      reverb.processFrame(&reverbFrame, channels: 2)
+      reverbTail = max(reverbTail, max(abs(reverbFrame[0]), abs(reverbFrame[1])))
+      assert(reverbFrame.allSatisfy { $0.isFinite })
     }
     assert(reverbTail > 1e-5, "Reverb must produce a decaying room tail")
     let limiter = engine(["inputGain": 12.0, "limiter": true])
