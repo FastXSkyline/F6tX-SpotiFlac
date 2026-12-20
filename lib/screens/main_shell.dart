@@ -16,6 +16,7 @@ import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/playback_notification_provider.dart';
 import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
+import 'package:spotiflac/providers/user_profile_provider.dart';
 import 'package:spotiflac/providers/track_provider.dart';
 import 'package:spotiflac/providers/preview_player_provider.dart';
 import 'package:spotiflac/screens/home_tab.dart';
@@ -24,6 +25,7 @@ import 'package:spotiflac/screens/spotiflac_library_screen.dart';
 import 'package:spotiflac/screens/repo_tab.dart';
 import 'package:spotiflac/screens/queue_tab.dart';
 import 'package:spotiflac/screens/settings/spotify_account_page.dart';
+import 'package:spotiflac/screens/settings/profile_settings_page.dart';
 import 'package:spotiflac/screens/settings/settings_tab.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
@@ -767,7 +769,10 @@ class _MainShellState extends ConsumerState<MainShell>
   /// the Settings detail pane, or as a page when Settings shows only its
   /// list.
   void _openDesktopProfile() {
+    final spotifyMode = context.isSpotiFLAC;
+    final profile = spotifyMode ? null : ref.read(userProfileProvider).value;
     _onShellTabRequested(ShellTab.settings);
+    if (!spotifyMode && profile == null) return;
     // Settings registers its detail pane once it has built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -776,9 +781,11 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => const SpotiFLACSettingsTheme(
-              child: SpotifyAccountPage(),
-            ),
+            builder: (_) => spotifyMode
+                ? const SpotiFLACSettingsTheme(
+                    child: SpotifyAccountPage(),
+                  )
+                : ProfileSettingsPage(profile: profile!),
           ),
         ),
       );
