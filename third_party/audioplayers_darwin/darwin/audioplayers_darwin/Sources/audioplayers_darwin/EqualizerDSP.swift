@@ -41,6 +41,50 @@ final class EqualizerDSP {
     }
   }
 
+
+  /// Small Schroeder-style room reverb. Delay buffers are allocated in
+  /// prepare(), never in the real-time audio callback.
+  private struct Comb {
+    var buffer: [Double]
+    var index = 0
+    var dampingState = 0.0
+
+    init(delaySamples: Int) {
+      buffer = Array(repeating: 0, count: max(1, delaySamples))
+    }
+
+    mutating func process(
+      _ input: Double,
+      feedback: Double,
+      damping: Double
+    ) -> Double {
+      let output = buffer[index]
+      dampingState = output * (1 - damping) + dampingState * damping
+      buffer[index] = input + dampingState * feedback
+      index += 1
+      if index == buffer.count { index = 0 }
+      return output
+    }
+  }
+
+  private struct Allpass {
+    var buffer: [Double]
+    var index = 0
+
+    init(delaySamples: Int) {
+      buffer = Array(repeating: 0, count: max(1, delaySamples))
+    }
+
+    mutating func process(_ input: Double) -> Double {
+      let delayed = buffer[index]
+      let output = delayed - input
+      buffer[index] = input + delayed * 0.5
+      index += 1
+      if index == buffer.count { index = 0 }
+      return output
+    }
+  }
+
   let lock = NSLock()
   private(set) var enabled = false
   private var configuration: [String: Any] = [:]
@@ -57,6 +101,9 @@ final class EqualizerDSP {
   private var release = 0.0
   private var reduction = 1.0
   private var limiterGain = 1.0
+  private var reverbMix = 0.0
+  private var reverbCombs = Array(repeating: [Comb](), count: 8)
+  private var reverbAllpasses = Array(repeating: [Allpass](), count: 8)
 
   func configure(_ data: [String: Any]) {
     lock.lock()
@@ -70,6 +117,17 @@ final class EqualizerDSP {
     defer { lock.unlock() }
     rate = sampleRate
     filters = Array(repeating: [], count: 8)
+    // Slight per-channel offsets widen the reflections without delaying dry audio.
+    reverbCombs = (0..<8).map { channel in
+      [0.0297, 0.0371, 0.0411, 0.0437].map { seconds in
+        Comb(delaySamples: Int(rate * seconds) + channel * 17)
+      }
+    }
+    reverbAllpasses = (0..<8).map { channel in
+      [0.0050, 0.0017].map { seconds in
+        Allpass(delaySamples: Int(rate * seconds) + channel * 11)
+      }
+    }
     reduction = 1; limiterGain = 1
     update()
     currentInputGain = inputGain
@@ -104,6 +162,7 @@ final class EqualizerDSP {
       }
     }
     inputGain = pow(10, number("inputGain", 0, -48, 12) / 20)
+    reverbMix = number("reverb", 0, 0, 100) / 100
     balance = number("balance", 0, -1, 1)
     compressor = configuration["compressor"] as? Bool == true
     limiter = configuration["limiter"] as? Bool != false
@@ -121,6 +180,23 @@ final class EqualizerDSP {
     for channel in 0..<channels {
       var value = frame[channel].isFinite ? frame[channel] * currentInputGain : 0
       for index in filters[channel].indices { value = filters[channel][index].process(value) }
+      if reverbMix > 0,
+        reverbCombs[channel].count == 4,
+        reverbAllpasses[channel].count == 2 {
+        var wet = 0.0
+        for index in reverbCombs[channel].indices {
+          wet += reverbCombs[channel][index].process(
+            value * 0.22,
+            feedback: 0.76,
+            damping: 0.24
+          )
+        }
+        wet *= 0.25
+        for index in reverbAllpasses[channel].indices {
+          wet = reverbAllpasses[channel][index].process(wet)
+        }
+        value = value * (1 - reverbMix) + wet * reverbMix
+      }
       if channels >= 2 && channel == 0 && balance > 0 { value *= 1 - balance }
       if channels >= 2 && channel == 1 && balance < 0 { value *= 1 + balance }
       frame[channel] = value
