@@ -541,9 +541,7 @@ class SpotiFLACSettingsTheme extends StatelessWidget {
         extensions: [
           for (final extension in theme.extensions.values)
             if (extension is AppTokens)
-              extension.copyWith(
-                radiusCard: context.isVitrineStyle ? 8 : 24,
-              )
+              extension.copyWith(radiusCard: context.isVitrineStyle ? 8 : 24)
             else
               extension,
         ],

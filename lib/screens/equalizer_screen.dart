@@ -47,9 +47,9 @@ enum _PresetAction { manage, import, export }
 class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
   bool _busy = false;
 
-  void _message(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void _message(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _savePreset() async {
     final name = await showAppDialog<String>(
@@ -462,7 +462,9 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
             ),
           ),
           if (Platform.isIOS || Platform.isMacOS) ...[
-            section(SettingsSectionHeader(title: context.l10n.equalizerEffects)),
+            section(
+              SettingsSectionHeader(title: context.l10n.equalizerEffects),
+            ),
             section(
               SettingsGroup(
                 children: [

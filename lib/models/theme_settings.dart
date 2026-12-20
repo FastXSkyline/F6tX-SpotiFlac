@@ -49,8 +49,7 @@ AppThemeStyle defaultAppThemeStyle() {
   return AppThemeStyle.material;
 }
 
-ThemeMode defaultAppThemeMode() =>
-    defaultTargetPlatform == TargetPlatform.iOS
+ThemeMode defaultAppThemeMode() => defaultTargetPlatform == TargetPlatform.iOS
     ? ThemeMode.dark
     : ThemeMode.system;
 

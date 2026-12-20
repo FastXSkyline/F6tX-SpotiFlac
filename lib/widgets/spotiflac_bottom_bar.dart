@@ -415,7 +415,6 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
   }
 }
 
-
 class _VitrineTabButton extends StatelessWidget {
   const _VitrineTabButton({
     required this.icon,

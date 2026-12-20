@@ -52,13 +52,11 @@ class AppearanceSettingsPage extends ConsumerWidget {
                         spacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            switch (style) {
-                              AppThemeStyle.material => 'Material',
-                              AppThemeStyle.spotiflac => 'SpotiFLAC',
-                              AppThemeStyle.vitrine => 'Spotify-inspired',
-                            },
-                          ),
+                          Text(switch (style) {
+                            AppThemeStyle.material => 'Material',
+                            AppThemeStyle.spotiflac => 'SpotiFLAC',
+                            AppThemeStyle.vitrine => 'Spotify-inspired',
+                          }),
                           if (style == AppThemeStyle.spotiflac ||
                               style == AppThemeStyle.vitrine)
                             Container(
@@ -67,15 +65,12 @@ class AppearanceSettingsPage extends ConsumerWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.12),
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                style == AppThemeStyle.vitrine
-                                    ? 'iOS'
-                                    : 'Beta',
+                                style == AppThemeStyle.vitrine ? 'iOS' : 'Beta',
                                 style: TextStyle(
                                   color: Theme.of(context).colorScheme.primary,
                                   fontSize: 11,

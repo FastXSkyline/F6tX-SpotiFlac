@@ -685,8 +685,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 : (named ? profile!.name : context.l10n.profileSetUp),
             subtitle: spotiflac
                 ? (spotifyName.isEmpty
-                    ? 'Connect your Spotify account'
-                    : 'Spotify account')
+                      ? 'Connect your Spotify account'
+                      : 'Spotify account')
                 : context.l10n.profileEdit,
             selected: _selected == _profileSelection,
             onTap: spotiflac || profile != null
@@ -890,8 +890,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         spotifyMode
                             ? (spotifyAccount?.displayName ?? 'Spotify account')
                             : (profile?.name.isNotEmpty == true
-                                ? profile!.name
-                                : context.l10n.profileSetUp),
+                                  ? profile!.name
+                                  : context.l10n.profileSetUp),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
@@ -903,21 +903,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                   : 'Spotify account',
                             )
                           : (profile?.name.isNotEmpty == true ||
-                                  profile?.photoPath?.isNotEmpty == true
-                              ? null
-                              : Text(context.l10n.profileEdit)),
+                                    profile?.photoPath?.isNotEmpty == true
+                                ? null
+                                : Text(context.l10n.profileEdit)),
                       trailing: const AppIcon(Icons.chevron_right),
                       onTap: spotifyMode
-                          ? () => _navigateTo(
-                              context,
-                              const SpotifyAccountPage(),
-                            )
+                          ? () =>
+                                _navigateTo(context, const SpotifyAccountPage())
                           : profile == null
-                              ? null
-                              : () => _navigateTo(
-                                  context,
-                                  ProfileSettingsPage(profile: profile),
-                                ),
+                          ? null
+                          : () => _navigateTo(
+                              context,
+                              ProfileSettingsPage(profile: profile),
+                            ),
                     ),
                   ],
                 );

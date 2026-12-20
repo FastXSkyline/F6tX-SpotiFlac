@@ -32,9 +32,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                 Text(
                   error,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
+                  style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 18),
@@ -47,9 +45,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                 Text(
                   'Check Settings → Extensions → SpotiLists for your Client ID and Spotify permissions.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
+                  style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
@@ -666,9 +662,8 @@ extension _HomeTabExploreUI on _HomeTabState {
                   header: true,
                   child: Text(
                     context.l10n.searchBrowse,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -1037,9 +1032,8 @@ class _ExploreSectionPage extends StatelessWidget {
                       ),
                       Builder(
                         builder: (buttonContext) => AppIconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).moreButtonTooltip,
+                          tooltip: MaterialLocalizations.of(context)
+                              .moreButtonTooltip,
                           icon: Icon(
                             Icons.more_horiz,
                             color: colorScheme.onSurfaceVariant,

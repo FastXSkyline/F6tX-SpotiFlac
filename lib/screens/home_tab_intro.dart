@@ -107,9 +107,8 @@ class _HomeTagline extends StatelessWidget {
     homeTagline(context.l10n),
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
+    style: Theme.of(context).textTheme.bodyLarge
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
   );
 }
 
@@ -204,13 +203,14 @@ class _HomeSection extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: (context.isVitrineStyle
-                      ? Theme.of(context).textTheme.titleLarge
-                      : Theme.of(context).textTheme.titleMedium)
-                  ?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style:
+                  (context.isVitrineStyle
+                          ? Theme.of(context).textTheme.titleLarge
+                          : Theme.of(context).textTheme.titleMedium)
+                      ?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
             ),
           ),
         ),
@@ -248,9 +248,7 @@ class _HomeContinueListeningCard extends ConsumerWidget {
     return Material(
       color: colorScheme.primaryContainer,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(
-          context.isVitrineStyle ? 8 : 28,
-        ),
+        borderRadius: BorderRadius.circular(context.isVitrineStyle ? 8 : 28),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -266,8 +264,8 @@ class _HomeContinueListeningCard extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(
-                    context.isVitrineStyle ? 4 : 20,
-                  ),
+                  context.isVitrineStyle ? 4 : 20,
+                ),
                 child: SizedBox.square(
                   dimension: _coverSize,
                   child: PlayerArtwork(
@@ -692,9 +690,9 @@ class _HomeShortcuts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
-    void open(Widget screen) => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    void open(Widget screen) =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => screen));
 
     // Shuffle is the one emphasized action; the other tools share a neutral
     // tile so color marks importance rather than varying per tile.
@@ -792,9 +790,7 @@ class _HomeShortcutTile extends StatelessWidget {
     return Material(
       color: container,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(
-          context.isVitrineStyle ? 8 : 24,
-        ),
+        borderRadius: BorderRadius.circular(context.isVitrineStyle ? 8 : 24),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -810,9 +806,8 @@ class _HomeShortcutTile extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(color: onContainer),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: onContainer),
               ),
             ],
           ),

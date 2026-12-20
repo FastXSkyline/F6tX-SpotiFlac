@@ -10,15 +10,18 @@ import 'package:spotiflac/providers/theme_provider.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Vitrine is the iOS bootstrap style when no preference is saved', () async {
-    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'vitrine'});
-    final prefs = await SharedPreferences.getInstance();
-    final settings = loadBootstrapThemeSettings(prefs);
+  test(
+    'Vitrine is the iOS bootstrap style when no preference is saved',
+    () async {
+      SharedPreferences.setMockInitialValues({kThemeStyleKey: 'vitrine'});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = loadBootstrapThemeSettings(prefs);
 
-    expect(settings.style, AppThemeStyle.vitrine);
-    expect(settings.themeMode, ThemeMode.dark);
-    expect(settings.spotiflacAccent, SpotiFLACAccent.green);
-  });
+      expect(settings.style, AppThemeStyle.vitrine);
+      expect(settings.themeMode, ThemeMode.dark);
+      expect(settings.spotiflacAccent, SpotiFLACAccent.green);
+    },
+  );
 
   test(
     'early theme edits preserve untouched saved settings and await saving',

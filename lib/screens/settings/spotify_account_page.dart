@@ -65,9 +65,9 @@ class SpotifyAccountPage extends ConsumerWidget {
       ref.invalidate(spotifyAccountProvider);
       ref.read(exploreProvider.notifier).clear();
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Spotify disconnected.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Spotify disconnected.')));
       }
     } catch (error) {
       if (context.mounted) {
@@ -104,8 +104,7 @@ class SpotifyAccountPage extends ConsumerWidget {
                     ? _AccountMessage(
                         icon: Icons.music_note_outlined,
                         title: 'Connect your Spotify account',
-                        message:
-                            'Connect Spotify through SpotiLists to show your real profile, playlists and saved tracks here.',
+                        message: 'Connect Spotify through SpotiLists to show your real profile, playlists and saved tracks here.',
                         actionLabel: 'Connect Spotify',
                         onAction: () => _openSpotiListsSettings(context, ref),
                       )
@@ -130,9 +129,7 @@ class SpotifyAccountPage extends ConsumerWidget {
                                   Text(
                                     'Spotify ID: ${profile.id}',
                                     textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
                                           color: Theme.of(context)
                                               .colorScheme
@@ -160,8 +157,7 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.home_outlined,
                             title: 'Use Spotify on Home',
-                            subtitle:
-                                'Show your Spotify playlists and liked songs on the Home tab.',
+                            subtitle: 'Show your Spotify playlists and liked songs on the Home tab.',
                             onPressed: () async {
                               ref
                                   .read(settingsProvider.notifier)
@@ -175,8 +171,7 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.refresh,
                             title: 'Refresh Spotify data',
-                            subtitle:
-                                'Reload your profile, playlists and liked songs.',
+                            subtitle: 'Reload your profile, playlists and liked songs.',
                             onPressed: () async {
                               ref.invalidate(spotifyAccountProvider);
                               await ref
@@ -188,8 +183,7 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.settings_outlined,
                             title: 'Connection settings',
-                            subtitle:
-                                'Manage your Client ID and Spotify permissions.',
+                            subtitle: 'Manage your Client ID and Spotify permissions.',
                             onPressed: () =>
                                 _openSpotiListsSettings(context, ref),
                           ),
@@ -248,9 +242,7 @@ class _AccountMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
+              style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
@@ -287,10 +279,7 @@ class _AccountAction extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: destructive ? scheme.error : scheme.primary,
-        ),
+        leading: Icon(icon, color: destructive ? scheme.error : scheme.primary),
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right),

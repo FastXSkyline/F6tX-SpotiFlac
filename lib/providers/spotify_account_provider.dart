@@ -24,19 +24,22 @@ class SpotifyAccount {
         : json;
     return SpotifyAccount(
       id: (profile['account_id'] ?? profile['id'] ?? '').toString(),
-      displayName: (profile['display_name'] ?? profile['name'] ??
-              profile['id'] ?? 'Spotify account')
-          .toString(),
+      displayName:
+          (profile['display_name'] ??
+                  profile['name'] ??
+                  profile['id'] ??
+                  'Spotify account')
+              .toString(),
       imageUrl: (profile['image_url'] ?? profile['avatar_url'] ?? '')
           .toString(),
-      spotifyUrl: (profile['spotify_url'] ?? profile['url'] ?? '')
-          .toString(),
+      spotifyUrl: (profile['spotify_url'] ?? profile['url'] ?? '').toString(),
     );
   }
 }
 
-final spotifyAccountProvider =
-    FutureProvider.autoDispose<SpotifyAccount?>((ref) async {
+final spotifyAccountProvider = FutureProvider.autoDispose<SpotifyAccount?>((
+  ref,
+) async {
   final readiness = ref.watch(
     extensionProvider.select(
       (state) => (initialized: state.isInitialized, error: state.error),
@@ -59,9 +62,7 @@ final spotifyAccountProvider =
     'getSpotifyProfile',
   );
   final nested = result['result'];
-  final payload = nested is Map
-      ? Map<String, dynamic>.from(nested)
-      : result;
+  final payload = nested is Map ? Map<String, dynamic>.from(nested) : result;
   if (payload['success'] != true) {
     final error = (payload['error'] ?? 'Spotify is not connected.').toString();
     final normalized = error.toLowerCase();

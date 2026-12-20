@@ -14,8 +14,8 @@ final initialThemeSettingsProvider = Provider<ThemeSettings>(
 ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
   final style = themeStyleFromString(prefs.getString(kThemeStyleKey));
   return ThemeSettings(
-    themeMode: prefs.getString(kThemeModeKey) == null &&
-            style == AppThemeStyle.vitrine
+    themeMode:
+        prefs.getString(kThemeModeKey) == null && style == AppThemeStyle.vitrine
         ? ThemeMode.dark
         : themeModeFromString(prefs.getString(kThemeModeKey)),
     useDynamicColor: prefs.getBool(kUseDynamicColorKey) ?? true,

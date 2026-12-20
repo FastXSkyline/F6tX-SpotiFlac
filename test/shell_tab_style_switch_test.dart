@@ -51,11 +51,7 @@ void main() {
           if (showStore) (2, 3),
         ]) {
           expect(
-            switched(
-              materialIndex,
-              fromSpotiFLAC: false,
-              showStore: showStore,
-            ),
+            switched(materialIndex, fromSpotiFLAC: false, showStore: showStore),
             spotiflacIndex,
           );
         }

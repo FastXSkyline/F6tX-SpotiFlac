@@ -62,15 +62,13 @@ extension _HomeTabRecentUI on _HomeTabState {
                 child: _recentAccessAsCards
                     ? Text(
                         context.l10n.searchRecentlySearched,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       )
                     : Text(
                         context.l10n.homeRecent,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
                       ),
               ),
               if (uniqueItems.isNotEmpty)
@@ -106,9 +104,8 @@ extension _HomeTabRecentUI on _HomeTabState {
                   },
                   child: Text(
                     context.l10n.dialogClearAll,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colorScheme.primary,
-                    ),
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: colorScheme.primary),
                   ),
                 ),
             ],
@@ -133,9 +130,8 @@ extension _HomeTabRecentUI on _HomeTabState {
                     Text(
                       context.l10n.recentEmpty,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                     if (hasHiddenDownloads) ...[
                       const SizedBox(height: 16),
@@ -349,9 +345,8 @@ extension _HomeTabRecentUI on _HomeTabState {
                   ),
                   Builder(
                     builder: (buttonContext) => AppIconButton(
-                      tooltip: MaterialLocalizations.of(
-                        buttonContext,
-                      ).moreButtonTooltip,
+                      tooltip: MaterialLocalizations.of(buttonContext)
+                          .moreButtonTooltip,
                       icon: Icon(
                         Icons.more_horiz,
                         color: colorScheme.onSurfaceVariant,
@@ -401,9 +396,8 @@ extension _HomeTabRecentUI on _HomeTabState {
                       item.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w500),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -523,9 +517,8 @@ extension _HomeTabRecentUI on _HomeTabState {
         if (historyItem != null) {
           _navigateToMetadataScreen(historyItem);
         } else {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(item.name)));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(item.name)));
         }
         return;
       case RecentAccessType.playlist:
