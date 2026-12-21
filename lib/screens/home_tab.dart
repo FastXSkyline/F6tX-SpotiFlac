@@ -61,6 +61,7 @@ import 'package:spotiflac/screens/artist_screen.dart';
 import 'package:spotiflac/screens/extension_collection_screens.dart';
 import 'package:spotiflac/controllers/home_search_logic.dart';
 import 'package:spotiflac/services/csv_import_service.dart';
+import 'package:spotiflac/services/spotify_export_import_service.dart';
 import 'package:spotiflac/services/cover_download_service.dart';
 import 'package:spotiflac/services/downloaded_embedded_cover_resolver.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
@@ -264,10 +265,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     final extState = ref.read(extensionProvider);
     final exploreState = ref.read(exploreProvider);
+    final usesImportedSpotifyFeed =
+        ref.read(settingsProvider).homeFeedProvider ==
+        SpotifyExportImportService.homeFeedProviderId;
     final hasHomeFeedExtension = extState.extensions.any(
       (e) => e.enabled && e.hasHomeFeed,
     );
-    if (hasHomeFeedExtension &&
+    if ((usesImportedSpotifyFeed || hasHomeFeedExtension) &&
         !exploreState.hasContent &&
         !exploreState.isLoading) {
       ref.read(exploreProvider.notifier).fetchHomeFeed();
@@ -795,8 +799,16 @@ class _HomeTabState extends ConsumerState<HomeTab>
             (s) => s.isLoading || (s.lastFetched == null && s.error == null),
           ),
         );
+    final usesImportedSpotifyFeed = ref.watch(
+      settingsProvider.select(
+        (settings) =>
+            settings.homeFeedProvider ==
+            SpotifyExportImportService.homeFeedProviderId,
+      ),
+    );
     final hasHomeFeedExtension =
-        _showsHome && ref.watch(homeFeedExtensionProvider) != null;
+        _showsHome &&
+        (usesImportedSpotifyFeed || ref.watch(homeFeedExtensionProvider) != null);
     final homeFeedDisabled =
         _showsHome &&
         ref.watch(

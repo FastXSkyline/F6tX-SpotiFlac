@@ -1,48 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:spotiflac/providers/extension_provider.dart';
+import 'package:spotiflac/models/settings.dart';
 import 'package:spotiflac/providers/explore_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/spotify_account_provider.dart';
-import 'package:spotiflac/screens/settings/extensions_page.dart';
-import 'package:spotiflac/screens/settings/extension_detail_page.dart';
-import 'package:spotiflac/services/platform_bridge.dart';
+import 'package:spotiflac/services/spotify_export_import_service.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
 import 'package:spotiflac/widgets/spotify_profile_avatar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class SpotifyAccountPage extends ConsumerWidget {
+class SpotifyAccountPage extends ConsumerStatefulWidget {
   const SpotifyAccountPage({super.key});
 
-  Future<void> _openSpotiListsSettings(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    if (!ref.read(extensionProvider).isInitialized) {
-      try {
-        await ref.read(extensionProvider.notifier).ensureInitialized();
-      } catch (_) {}
-    }
-    if (!context.mounted) return;
-    final installed = ref
-        .read(extensionProvider)
-        .extensions
-        .any((item) => item.id == spotifyListsExtensionId);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => installed
-            ? const ExtensionDetailPage(extensionId: spotifyListsExtensionId)
-            : const ExtensionsPage(),
-      ),
+  @override
+  ConsumerState<SpotifyAccountPage> createState() => _SpotifyAccountPageState();
+}
+
+class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
+  bool _isImporting = false;
+  String? _importError;
+
+  Future<void> _openSpotifyPrivacySettings() async {
+    await launchUrl(
+      Uri.parse(SpotifyExportImportService.privacySettingsUrl),
+      mode: LaunchMode.externalApplication,
     );
   }
 
-  Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
+  Future<void> _importSpotifyData() async {
+    if (_isImporting) return;
+    setState(() {
+      _isImporting = true;
+      _importError = null;
+    });
+    try {
+      final library = await SpotifyExportImportService.pickAndImport();
+      if (library == null || !mounted) return;
+
+      ref.invalidate(spotifyExportLibraryProvider);
+      ref.invalidate(spotifyAccountProvider);
+      ref
+          .read(settingsProvider.notifier)
+          .setHomeFeedProvider(SpotifyExportImportService.homeFeedProviderId);
+      await ref.read(exploreProvider.notifier).refresh();
+
+      if (mounted) {
+        final count = library.playlists.length;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Imported $count playlists and ${library.savedTracks.length} liked songs.',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _importError = error.toString());
+    } finally {
+      if (mounted) setState(() => _isImporting = false);
+    }
+  }
+
+  Future<void> _removeImport() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Disconnect Spotify?'),
+        title: const Text('Remove imported Spotify data?'),
         content: const Text(
-          'This removes the Spotify connection stored by SpotiLists. Your downloaded files stay on this device.',
+          'This removes the Spotify export stored by SpotiFLAC. Your downloaded audio files are not affected.',
         ),
         actions: [
           TextButton(
@@ -51,157 +76,192 @@ class SpotifyAccountPage extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Disconnect'),
+            child: const Text('Remove data'),
           ),
         ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      await PlatformBridge.invokeExtensionAction(
-        spotifyListsExtensionId,
-        'disconnectSpotify',
-      );
-      ref.invalidate(spotifyAccountProvider);
-      ref.read(exploreProvider.notifier).clear();
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Spotify disconnected.')));
-      }
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not disconnect Spotify: $error')),
-        );
-      }
-    }
+    if (confirmed != true) return;
+
+    await SpotifyExportImportService.removeImportedLibrary();
+    ref.invalidate(spotifyExportLibraryProvider);
+    ref.invalidate(spotifyAccountProvider);
+    ref
+        .read(settingsProvider.notifier)
+        .setHomeFeedProvider(AppSettings.homeFeedProviderOff);
+    ref.read(exploreProvider.notifier).clear();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(spotifyAccountProvider);
+  Widget build(BuildContext context) {
+    final library = ref.watch(spotifyExportLibraryProvider);
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           const AppSliverHeader.page(title: 'Spotify account'),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
             sliver: SliverToBoxAdapter(
-              child: account.when(
+              child: library.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.all(40),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                error: (error, _) => _AccountMessage(
+                error: (error, _) => _ImportPanel(
                   icon: Icons.error_outline,
-                  title: 'Could not load your Spotify account',
+                  title: 'Could not read imported Spotify data',
                   message: error.toString(),
-                  actionLabel: 'Try again',
-                  onAction: () => ref.invalidate(spotifyAccountProvider),
+                  actionLabel: 'Choose export ZIP',
+                  isLoading: _isImporting,
+                  onImport: _importSpotifyData,
+                  onOpenPrivacy: _openSpotifyPrivacySettings,
+                  error: _importError,
                 ),
-                data: (profile) => profile == null
-                    ? _AccountMessage(
-                        icon: Icons.music_note_outlined,
-                        title: 'Connect your Spotify account',
-                        message:
-                            'Connect Spotify through SpotiLists to show your real profile, playlists and saved tracks here.',
-                        actionLabel: 'Connect Spotify',
-                        onAction: () => _openSpotiListsSettings(context, ref),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: Column(
-                              children: [
-                                const SpotifyProfileAvatar(size: 116),
-                                const SizedBox(height: 18),
-                                Text(
-                                  profile.displayName,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                if (profile.id.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Spotify ID: ${profile.id}',
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                                const SizedBox(height: 10),
-                                const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.check_circle,
-                                      size: 16,
-                                      color: Colors.green,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Text('Connected to Spotify'),
-                                  ],
-                                ),
-                              ],
+                data: (data) {
+                  if (data == null) {
+                    return _ImportPanel(
+                      icon: Icons.library_music_outlined,
+                      title: 'Import your Spotify library',
+                      message:
+                          'Download your Account Data ZIP from Spotify, then select it here. No Premium subscription, Spotify login, or API key is required.',
+                      actionLabel: 'Choose Spotify export ZIP',
+                      isLoading: _isImporting,
+                      onImport: _importSpotifyData,
+                      onOpenPrivacy: _openSpotifyPrivacySettings,
+                      error: _importError,
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Column(
+                          children: [
+                            const SpotifyProfileAvatar(size: 104),
+                            const SizedBox(height: 14),
+                            Text(
+                              data.username?.trim().isNotEmpty == true
+                                  ? data.username!
+                                  : 'Spotify library',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Spotify data imported',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Imported ${data.importedAt.toLocal().toString().split('.').first}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      Text(
+                        'Your Spotify library',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _LibraryMetric(
+                            label: 'Playlists',
+                            value: data.playlists.length,
                           ),
-                          const SizedBox(height: 32),
-                          _AccountAction(
-                            icon: Icons.home_outlined,
-                            title: 'Use Spotify on Home',
-                            subtitle:
-                                'Show your Spotify playlists and liked songs on the Home tab.',
-                            onPressed: () async {
-                              ref
-                                  .read(settingsProvider.notifier)
-                                  .setHomeFeedProvider(spotifyListsExtensionId);
-                              await ref
-                                  .read(exploreProvider.notifier)
-                                  .refresh();
-                            },
+                          _LibraryMetric(
+                            label: 'Playlist tracks',
+                            value: data.playlistTrackCount,
                           ),
-                          const SizedBox(height: 10),
-                          _AccountAction(
-                            icon: Icons.refresh,
-                            title: 'Refresh Spotify data',
-                            subtitle:
-                                'Reload your profile, playlists and liked songs.',
-                            onPressed: () async {
-                              ref.invalidate(spotifyAccountProvider);
-                              await ref
-                                  .read(exploreProvider.notifier)
-                                  .refresh();
-                            },
+                          _LibraryMetric(
+                            label: 'Liked songs',
+                            value: data.savedTracks.length,
                           ),
-                          const SizedBox(height: 10),
-                          _AccountAction(
-                            icon: Icons.settings_outlined,
-                            title: 'Connection settings',
-                            subtitle:
-                                'Manage your Client ID and Spotify permissions.',
-                            onPressed: () =>
-                                _openSpotiListsSettings(context, ref),
+                          _LibraryMetric(
+                            label: 'Recently played',
+                            value: data.recentTracks.length,
                           ),
-                          const SizedBox(height: 10),
-                          _AccountAction(
-                            icon: Icons.logout,
-                            title: 'Disconnect Spotify',
-                            subtitle:
-                                'Remove the Spotify connection from this app.',
-                            destructive: true,
-                            onPressed: () => _disconnect(context, ref),
+                          _LibraryMetric(
+                            label: 'Saved albums',
+                            value: data.savedAlbumCount,
+                          ),
+                          _LibraryMetric(
+                            label: 'Followed artists',
+                            value: data.followedArtistCount,
+                          ),
+                          _LibraryMetric(
+                            label: 'Saved episodes',
+                            value: data.savedEpisodeCount,
+                          ),
+                          _LibraryMetric(
+                            label: 'Followed shows',
+                            value: data.followedShowCount,
+                          ),
+                          _LibraryMetric(
+                            label: 'Audiobooks',
+                            value: data.audiobookCount,
                           ),
                         ],
                       ),
+                      const SizedBox(height: 22),
+                      FilledButton.icon(
+                        onPressed: _isImporting ? null : _importSpotifyData,
+                        icon: _isImporting
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.file_upload_outlined),
+                        label: Text(
+                          _isImporting ? 'Importing…' : 'Import newer export',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _isImporting
+                            ? null
+                            : _openSpotifyPrivacySettings,
+                        icon: const Icon(Icons.open_in_new),
+                        label: const Text('Open Spotify data settings'),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _isImporting ? null : _removeImport,
+                        child: Text(
+                          'Remove imported data',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ),
+                      if (_importError != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _importError!,
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Your playlists, liked songs and recent listening are now available on Home. This is a local snapshot: Spotify exports do not include live syncing or all profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -211,29 +271,36 @@ class SpotifyAccountPage extends ConsumerWidget {
   }
 }
 
-class _AccountMessage extends StatelessWidget {
-  const _AccountMessage({
+class _ImportPanel extends StatelessWidget {
+  const _ImportPanel({
     required this.icon,
     required this.title,
     required this.message,
     required this.actionLabel,
-    required this.onAction,
+    required this.isLoading,
+    required this.onImport,
+    required this.onOpenPrivacy,
+    this.error,
   });
 
   final IconData icon;
   final String title;
   final String message;
   final String actionLabel;
-  final VoidCallback onAction;
+  final bool isLoading;
+  final VoidCallback onImport;
+  final VoidCallback onOpenPrivacy;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
+        constraints: const BoxConstraints(maxWidth: 540),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Icon(icon, size: 52, color: scheme.onSurfaceVariant),
             const SizedBox(height: 16),
@@ -246,16 +313,30 @@ class _AccountMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             FilledButton.icon(
-              onPressed: onAction,
-              icon: const Icon(Icons.open_in_new),
-              label: Text(actionLabel),
+              onPressed: isLoading ? null : onImport,
+              icon: isLoading
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.folder_open_outlined),
+              label: Text(isLoading ? 'Importing…' : actionLabel),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: isLoading ? null : onOpenPrivacy,
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Get data from Spotify'),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 14),
+              Text(error!, style: TextStyle(color: scheme.error)),
+            ],
           ],
         ),
       ),
@@ -263,32 +344,38 @@ class _AccountMessage extends StatelessWidget {
   }
 }
 
-class _AccountAction extends StatelessWidget {
-  const _AccountAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onPressed,
-    this.destructive = false,
-  });
+class _LibraryMetric extends StatelessWidget {
+  const _LibraryMetric({required this.label, required this.value});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onPressed;
-  final bool destructive;
+  final String label;
+  final int value;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: Icon(icon, color: destructive ? scheme.error : scheme.primary),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onPressed,
+    return Container(
+      constraints: const BoxConstraints(minWidth: 112),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value.toString(),
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }

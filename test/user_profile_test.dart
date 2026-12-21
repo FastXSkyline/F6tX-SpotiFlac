@@ -14,7 +14,6 @@ import 'package:spotiflac/screens/settings/settings_tab.dart';
 import 'package:spotiflac/services/backup_service.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/services/user_profile_store.dart';
-import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
 import 'package:spotiflac/widgets/profile_avatar.dart';
 import 'package:spotiflac/widgets/settings_group.dart';

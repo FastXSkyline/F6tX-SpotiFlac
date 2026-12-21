@@ -330,7 +330,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                   ClickableArtistName(
                     artistName: item.artists,
                     coverUrl: item.coverUrl,
-                    extensionId: item.providerId,
+                    extensionId: _providerIdForExploreItem(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -366,12 +366,16 @@ extension _HomeTabExploreUI on _HomeTabState {
   String? _providerIdForExploreItem(ExploreItem item) {
     final itemProviderId = item.providerId?.trim();
     if (itemProviderId != null && itemProviderId.isNotEmpty) {
-      return itemProviderId;
+      return itemProviderId == SpotifyExportImportService.homeFeedProviderId
+          ? null
+          : itemProviderId;
     }
 
     final feedProviderId = ref.read(exploreProvider).providerId?.trim();
     if (feedProviderId != null && feedProviderId.isNotEmpty) {
-      return feedProviderId;
+      return feedProviderId == SpotifyExportImportService.homeFeedProviderId
+          ? null
+          : feedProviderId;
     }
 
     return null;
@@ -411,6 +415,31 @@ extension _HomeTabExploreUI on _HomeTabState {
         );
         return;
       case 'playlist':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          final library =
+              await SpotifyExportImportService.loadImportedLibrary();
+          if (!mounted) return;
+          final playlist = library?.playlists
+              .where((entry) => entry.id == item.id)
+              .firstOrNull;
+          if (playlist == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('This imported playlist is no longer available.')),
+            );
+            return;
+          }
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => PlaylistScreen(
+                playlistName: playlist.name,
+                tracks: playlist.tracks,
+                playlistId: playlist.id,
+              ),
+            ),
+          );
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;

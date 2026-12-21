@@ -685,7 +685,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 : (named ? profile!.name : context.l10n.profileSetUp),
             subtitle: spotiflac
                 ? (spotifyName.isEmpty
-                      ? 'Connect your Spotify account'
+                      ? 'Import your Spotify data'
                       : 'Spotify account')
                 : context.l10n.profileEdit,
             selected: _selected == _profileSelection,
@@ -899,7 +899,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       subtitle: spotifyMode
                           ? Text(
                               spotifyAccount == null
-                                  ? 'Connect your Spotify account'
+                                  ? 'Import your Spotify data'
                                   : 'Spotify account',
                             )
                           : (profile?.name.isNotEmpty == true ||
