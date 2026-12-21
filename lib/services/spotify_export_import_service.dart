@@ -246,7 +246,6 @@ class SpotifyExportImportService {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['zip'],
-      allowMultiple: true,
     );
     if (picked.isEmpty) return null;
 
@@ -268,7 +267,7 @@ class SpotifyExportImportService {
       }
 
       for (final entry in archiveFiles.entries) {
-        files['archive-${archiveIndex}/${entry.key}'] = entry.value;
+        files['archive-$archiveIndex/${entry.key}'] = entry.value;
       }
     }
 
