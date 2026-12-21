@@ -246,6 +246,7 @@ class SpotifyExportImportService {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['zip'],
+      allowMultiple: true,
     );
     if (picked.isEmpty) return null;
 
