@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-20T00:00:00Z",
+  "updated_at": "2026-12-21T00:00:00Z",
   "extensions": [
     {
       "id": "spotify-web",
@@ -176,7 +176,7 @@
       "id": "spoiti-lists",
       "name": "spoiti-lists",
       "display_name": "SpotiLists",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "author": "AlexRabbit",
       "description": "Bring your Spotify account into SpotiFLAC: show your real Spotify profile, playlists and saved tracks, with OAuth sign-in.",
       "download_url": "https://raw.githubusercontent.com/FastXSkyline/F6tX-SpotiFlac/feat/vitrine-inspired-ios-experience/extension_registry/packages/spoiti-lists.spotiflac-ext",
@@ -191,7 +191,7 @@
         "spoiti-lists"
       ],
       "downloads": 0,
-      "updated_at": "2026-12-20T00:00:00Z",
+      "updated_at": "2026-12-21T00:00:00Z",
       "min_app_version": "4.1.0"
     }
   ]
