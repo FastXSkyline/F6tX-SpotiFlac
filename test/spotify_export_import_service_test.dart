@@ -86,13 +86,23 @@ void main() {
             'username': 'spotify-user',
             'email': 'not-read-or-stored@example.com',
           }),
-          'Account Data/StreamingHistory_music_0.json': jsonEncode([
+          'archive-0/Account Data/StreamingHistory_music_0.json': jsonEncode([
             {
               'endTime': '2026-12-20 12:00',
               'artistName': 'Recent Artist',
               'trackName': 'Recent Track',
               'albumName': 'Recent Album',
               'spotifyTrackUri': 'spotify:track:recent123',
+              'msPlayed': 180000,
+            },
+          ]),
+          'archive-1/Extended Streaming History/StreamingHistory_music_0.json': jsonEncode([
+            {
+              'endTime': '2025-12-20 12:00',
+              'artistName': 'Archive Artist',
+              'trackName': 'Archive Track',
+              'albumName': 'Archive Album',
+              'spotifyTrackUri': 'spotify:track:archive123',
               'msPlayed': 180000,
             },
           ]),
@@ -120,6 +130,10 @@ void main() {
         expect(library.savedTracks.single.id, 'track456');
         expect(library.savedTracks.single.name, 'Liked Track');
         expect(library.recentTracks.first.id, 'recent123');
+        expect(
+          library.recentTracks.any((track) => track.id == 'archive123'),
+          isTrue,
+        );
         expect(library.recentTracks.last.id, 'extended123');
         expect(library.savedAlbums.single.name, 'Album Two');
         expect(library.savedAlbums.single.creator, 'Artist Two');

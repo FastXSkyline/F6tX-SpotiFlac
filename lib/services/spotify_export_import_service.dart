@@ -243,18 +243,37 @@ class SpotifyExportImportService {
   static const _storedFileName = 'spotify_export_library.json';
 
   static Future<SpotifyExportLibrary?> pickAndImport() async {
-    final picked = await FilePicker.pickFile(
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['zip'],
     );
-    if (picked == null) return null;
+    if (picked.isEmpty) return null;
 
-    final bytes = await picked.readAsBytes();
-    if (bytes.isEmpty) {
-      throw const FormatException('The selected ZIP file is empty.');
+    final files = <String, String>{};
+    for (var archiveIndex = 0; archiveIndex < picked.length; archiveIndex++) {
+      final selectedFile = picked[archiveIndex];
+      final bytes = await selectedFile.readAsBytes();
+      if (bytes.isEmpty) {
+        throw FormatException(
+          'The selected ZIP file "' + selectedFile.name + '" is empty.',
+        );
+      }
+
+      final archiveFiles = _extractJsonFiles(bytes);
+      if (archiveFiles.isEmpty) {
+        throw FormatException(
+          'The selected ZIP file "' +
+              selectedFile.name +
+              '" does not contain readable Spotify JSON files.',
+        );
+      }
+
+      for (final entry in archiveFiles.entries) {
+        files['archive-' + archiveIndex.toString() + '/' + entry.key] = entry.value;
+      }
     }
 
-    final library = parseZipBytes(bytes);
+    final library = parseJsonFiles(files);
     if (library.playlists.isEmpty &&
         library.savedTracks.isEmpty &&
         library.recentTracks.isEmpty &&
@@ -264,7 +283,7 @@ class SpotifyExportImportService {
         library.followedShowCount == 0 &&
         library.audiobookCount == 0) {
       throw const FormatException(
-        'No Spotify playlists or library items were found. Choose the Account Data ZIP downloaded from Spotify.',
+        'No Spotify playlists or library items were found. Choose the Account Data or Extended Streaming History ZIP downloaded from Spotify.',
       );
     }
 
@@ -310,20 +329,24 @@ class SpotifyExportImportService {
     Uint8List bytes, {
     DateTime? importedAt,
   }) {
-    final archive = ZipDecoder().decodeBytes(bytes);
-    final files = <String, String>{};
-    for (final entry in archive.files) {
-      if (!entry.isFile || entry.name.endsWith('/')) continue;
-      final name = entry.name.split(RegExp(r'[/\\\\]')).last;
-      if (!name.toLowerCase().endsWith('.json')) continue;
-      files[name] = utf8.decode(entry.content, allowMalformed: true);
-    }
+    final files = _extractJsonFiles(bytes);
     if (files.isEmpty) {
       throw const FormatException(
         'The ZIP does not contain readable Spotify JSON files.',
       );
     }
     return parseJsonFiles(files, importedAt: importedAt);
+  }
+
+  static Map<String, String> _extractJsonFiles(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final files = <String, String>{};
+    for (final entry in archive.files) {
+      if (!entry.isFile || entry.name.endsWith('/')) continue;
+      if (!entry.name.toLowerCase().endsWith('.json')) continue;
+      files[entry.name] = utf8.decode(entry.content, allowMalformed: true);
+    }
+    return files;
   }
 
   @visibleForTesting
