@@ -49,7 +49,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Imported $count playlists and ${library.savedTracks.length} liked songs.',
+              'Imported $count playlists, ${library.savedTracks.length} liked songs, ${library.savedAlbums.length} albums and ${library.followedArtists.length} followed artists.',
             ),
           ),
         );
@@ -58,6 +58,40 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
       if (mounted) setState(() => _importError = error.toString());
     } finally {
       if (mounted) setState(() => _isImporting = false);
+    }
+  }
+
+  Future<void> _openImportedCollection(
+    SpotifyExportCollectionItem item,
+  ) async {
+    final value = item.uri.trim();
+    Uri? target;
+    if (value.startsWith('https://') || value.startsWith('http://')) {
+      target = Uri.tryParse(value);
+    } else {
+      final resourceId = RegExp(r'^spotify:[a-z]+:([A-Za-z0-9]+)$')
+          .firstMatch(value)
+          ?.group(1);
+      final id = resourceId ??
+          (RegExp(r'^[A-Za-z0-9]+$').hasMatch(item.id) ? item.id : null);
+      if (id != null) {
+        target = Uri.parse('https://open.spotify.com/${item.category}/$id');
+      }
+    }
+    if (target == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This export item has no Spotify link.')),
+      );
+      return;
+    }
+    final opened = await launchUrl(
+      target,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this Spotify item.')),
+      );
     }
   }
 
@@ -213,6 +247,42 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 20),
+                      if (data.savedAlbums.isNotEmpty)
+                        _SpotifyExportCollectionList(
+                          title: 'Saved albums',
+                          icon: Icons.album_outlined,
+                          items: data.savedAlbums,
+                          onOpen: _openImportedCollection,
+                        ),
+                      if (data.followedArtists.isNotEmpty)
+                        _SpotifyExportCollectionList(
+                          title: 'Followed artists',
+                          icon: Icons.person_outline,
+                          items: data.followedArtists,
+                          onOpen: _openImportedCollection,
+                        ),
+                      if (data.savedEpisodes.isNotEmpty)
+                        _SpotifyExportCollectionList(
+                          title: 'Saved episodes',
+                          icon: Icons.podcasts_outlined,
+                          items: data.savedEpisodes,
+                          onOpen: _openImportedCollection,
+                        ),
+                      if (data.followedShows.isNotEmpty)
+                        _SpotifyExportCollectionList(
+                          title: 'Followed shows',
+                          icon: Icons.podcasts,
+                          items: data.followedShows,
+                          onOpen: _openImportedCollection,
+                        ),
+                      if (data.audiobooks.isNotEmpty)
+                        _SpotifyExportCollectionList(
+                          title: 'Audiobooks',
+                          icon: Icons.menu_book_outlined,
+                          items: data.audiobooks,
+                          onOpen: _openImportedCollection,
+                        ),
                       const SizedBox(height: 22),
                       FilledButton.icon(
                         onPressed: _isImporting ? null : _importSpotifyData,
@@ -253,7 +323,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        'Home shows your playlists, liked songs and recent listening. Profile also lists saved albums, followed artists, podcast episodes, shows and audiobooks included in the export. This is a local snapshot, not live sync; Spotify exports do not include full profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
+                        'Home shows your playlists, liked songs, recent listening, saved albums, followed artists, podcast episodes, shows and audiobooks included in the export. Profile lists those collections too. This is a local snapshot, not live sync; Spotify does not include full profile artwork in this export. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -337,6 +407,61 @@ class _ImportPanel extends StatelessWidget {
               const SizedBox(height: 14),
               Text(error!, style: TextStyle(color: scheme.error)),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpotifyExportCollectionList extends StatelessWidget {
+  const _SpotifyExportCollectionList({
+    required this.title,
+    required this.icon,
+    required this.items,
+    required this.onOpen,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<SpotifyExportCollectionItem> items;
+  final ValueChanged<SpotifyExportCollectionItem> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text('${items.length} items'),
+          children: [
+            for (final item in items)
+              ListTile(
+                dense: true,
+                title: Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: item.creator.isEmpty
+                    ? null
+                    : Text(
+                        item.creator,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                trailing: Icon(
+                  Icons.open_in_new,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onTap: () => onOpen(item),
+              ),
           ],
         ),
       ),

@@ -556,12 +556,96 @@ class ExploreNotifier extends Notifier<ExploreState> {
                 for (final track in imported.recentTracks)
                   ExploreItem(
                     id: track.id,
-                    uri: 'spotify:track:${track.id}',
-                    type: 'track',
+                    uri: track.id.startsWith('spotify-export:')
+                        ? track.id
+                        : track.itemType == 'episode'
+                        ? 'spotify:episode:${track.id}'
+                        : 'spotify:track:${track.id}',
+                    type: track.itemType == 'episode' ? 'episode' : 'track',
                     name: track.name,
                     artists: track.artistName,
                     albumName: track.albumName,
                     durationMs: track.duration * 1000,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.savedAlbums.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:saved-albums',
+              title: 'Saved albums',
+              items: [
+                for (final item in imported.savedAlbums)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'album',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.followedArtists.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:followed-artists',
+              title: 'Followed artists',
+              items: [
+                for (final item in imported.followedArtists)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'artist',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.savedEpisodes.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:saved-episodes',
+              title: 'Saved episodes',
+              items: [
+                for (final item in imported.savedEpisodes)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'episode',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.followedShows.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:followed-shows',
+              title: 'Followed shows',
+              items: [
+                for (final item in imported.followedShows)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'show',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.audiobooks.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:audiobooks',
+              title: 'Audiobooks',
+              items: [
+                for (final item in imported.audiobooks)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'audiobook',
+                    name: item.name,
+                    artists: item.creator,
                     providerId: providerId,
                   ),
               ],

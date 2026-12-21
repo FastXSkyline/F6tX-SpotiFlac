@@ -358,6 +358,11 @@ extension _HomeTabExploreUI on _HomeTabState {
         return Icons.person;
       case 'station':
         return Icons.radio;
+      case 'episode':
+      case 'show':
+        return Icons.podcasts;
+      case 'audiobook':
+        return Icons.menu_book;
       default:
         return Icons.music_note;
     }
@@ -398,6 +403,10 @@ extension _HomeTabExploreUI on _HomeTabState {
         _showTrackBottomSheet(item, itemContext);
         return;
       case 'album':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;
@@ -459,6 +468,10 @@ extension _HomeTabExploreUI on _HomeTabState {
         );
         return;
       case 'artist':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;
@@ -475,11 +488,75 @@ extension _HomeTabExploreUI on _HomeTabState {
           ),
         );
         return;
+      case 'episode':
+      case 'show':
+      case 'audiobook':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${item.type}: ${item.name}')));
+        return;
       default:
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('${item.type}: ${item.name}')));
         return;
+    }
+  }
+
+  Future<void> _openImportedSpotifyItem(ExploreItem item) async {
+    const supportedTypes = {
+      'album',
+      'artist',
+      'episode',
+      'show',
+      'audiobook',
+    };
+    final value = item.uri.trim();
+    String? resourceType;
+    String? resourceId;
+
+    final spotifyUri = RegExp(
+      r'^spotify:(album|artist|episode|show|audiobook):([A-Za-z0-9]+)$',
+    ).firstMatch(value);
+    if (spotifyUri != null) {
+      resourceType = spotifyUri.group(1);
+      resourceId = spotifyUri.group(2);
+    } else {
+      final webUri = RegExp(
+        r'open\.spotify\.com/(?:intl-[^/]+/)?(album|artist|episode|show|audiobook)/([A-Za-z0-9]+)',
+        caseSensitive: false,
+      ).firstMatch(value);
+      if (webUri != null) {
+        resourceType = webUri.group(1);
+        resourceId = webUri.group(2);
+      }
+    }
+
+    if (resourceId == null &&
+        supportedTypes.contains(item.type) &&
+        RegExp(r'^[A-Za-z0-9]+$').hasMatch(item.id)) {
+      resourceType = item.type;
+      resourceId = item.id;
+    }
+    if (resourceId == null ||
+        resourceType == null ||
+        !supportedTypes.contains(resourceType)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This export item has no Spotify link.')),
+      );
+      return;
+    }
+
+    final url = Uri.parse('https://open.spotify.com/$resourceType/$resourceId');
+    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this Spotify item.')),
+      );
     }
   }
 
