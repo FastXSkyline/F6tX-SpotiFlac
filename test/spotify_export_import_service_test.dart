@@ -28,6 +28,15 @@ void main() {
                     'episode': null,
                     'localTrack': null,
                   },
+                  {
+                    'track': null,
+                    'episode': {
+                      'episodeName': 'Playlist Episode',
+                      'showName': 'Example Show',
+                      'episodeUri': 'spotify:episode:episode123',
+                    },
+                    'localTrack': null,
+                  },
                 ],
               },
             ],
@@ -52,13 +61,17 @@ void main() {
               {'name': 'Artist One', 'uri': 'spotify:artist:artist1'},
             ],
             'episodes': [
-              {'episode': 'Episode One', 'uri': 'spotify:episode:episode1'},
+              {
+                'episode': 'Episode One',
+                'show': 'Show One',
+                'uri': 'spotify:episode:episode1',
+              },
             ],
             'shows': [
-              {'name': 'Show One', 'uri': 'spotify:show:show1'},
+              {'name': 'Show One', 'publisher': 'Publisher', 'uri': 'spotify:show:show1'},
             ],
             'audiobooks': [
-              {'name': 'Book One', 'uri': 'spotify:audiobook:book1'},
+              {'name': 'Book One', 'author': 'Author One', 'uri': 'spotify:audiobook:book1'},
             ],
           }),
           'Account Data/Userdata.json': jsonEncode({
@@ -75,6 +88,16 @@ void main() {
               'msPlayed': 180000,
             },
           ]),
+          'Account Data/Streaming_History_Audio_2025-2026_0.json': jsonEncode([
+            {
+              'ts': '2026-12-19T18:00:00Z',
+              'master_metadata_track_name': 'Extended History Track',
+              'master_metadata_album_artist_name': 'Extended Artist',
+              'master_metadata_album_album_name': 'Extended Album',
+              'spotify_track_uri': 'spotify:track:extended123',
+              'ms_played': 190000,
+            },
+          ]),
         }, importedAt: importedAt);
 
         expect(library.importedAt, importedAt);
@@ -82,10 +105,20 @@ void main() {
         expect(library.playlists, hasLength(1));
         expect(library.playlists.single.name, 'Road Trip');
         expect(library.playlists.single.description, 'Drive music');
-        expect(library.playlists.single.tracks.single.id, 'track123');
+        expect(library.playlists.single.tracks, hasLength(2));
+        expect(library.playlists.single.tracks.first.id, 'track123');
+        expect(library.playlists.single.tracks.last.id, 'episode123');
+        expect(library.playlists.single.tracks.last.itemType, 'episode');
         expect(library.savedTracks.single.id, 'track456');
         expect(library.savedTracks.single.name, 'Liked Track');
-        expect(library.recentTracks.single.id, 'recent123');
+        expect(library.recentTracks.first.id, 'recent123');
+        expect(library.recentTracks.last.id, 'extended123');
+        expect(library.savedAlbums.single.name, 'Album Two');
+        expect(library.savedAlbums.single.creator, 'Artist Two');
+        expect(library.followedArtists.single.name, 'Artist One');
+        expect(library.savedEpisodes.single.name, 'Episode One');
+        expect(library.followedShows.single.name, 'Show One');
+        expect(library.audiobooks.single.name, 'Book One');
         expect(library.savedAlbumCount, 1);
         expect(library.followedArtistCount, 1);
         expect(library.savedEpisodeCount, 1);
@@ -95,6 +128,8 @@ void main() {
         final restored = SpotifyExportLibrary.fromJson(library.toJson());
         expect(restored.playlistTrackCount, 1);
         expect(restored.savedTracks.single.name, 'Liked Track');
+        expect(restored.savedAlbums.single.uri, 'spotify:album:album1');
+        expect(restored.followedArtists.single.name, 'Artist One');
         expect(restored.username, 'spotify-user');
       },
     );

@@ -48,6 +48,40 @@ class SpotifyExportPlaylist {
   }
 }
 
+class SpotifyExportCollectionItem {
+  const SpotifyExportCollectionItem({
+    required this.id,
+    required this.name,
+    required this.category,
+    this.creator = '',
+    this.uri = '',
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String creator;
+  final String uri;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'category': category,
+    'creator': creator,
+    'uri': uri,
+  };
+
+  factory SpotifyExportCollectionItem.fromJson(Map<String, dynamic> json) {
+    return SpotifyExportCollectionItem(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      creator: json['creator']?.toString() ?? '',
+      uri: json['uri']?.toString() ?? '',
+    );
+  }
+}
+
 class SpotifyExportLibrary {
   const SpotifyExportLibrary({
     required this.importedAt,
@@ -55,6 +89,11 @@ class SpotifyExportLibrary {
     required this.savedTracks,
     required this.recentTracks,
     this.username,
+    this.savedAlbums = const [],
+    this.followedArtists = const [],
+    this.savedEpisodes = const [],
+    this.followedShows = const [],
+    this.audiobooks = const [],
     this.savedAlbumCount = 0,
     this.followedArtistCount = 0,
     this.savedEpisodeCount = 0,
@@ -67,6 +106,13 @@ class SpotifyExportLibrary {
   final List<SpotifyExportPlaylist> playlists;
   final List<Track> savedTracks;
   final List<Track> recentTracks;
+  final List<SpotifyExportCollectionItem> savedAlbums;
+  final List<SpotifyExportCollectionItem> followedArtists;
+  final List<SpotifyExportCollectionItem> savedEpisodes;
+  final List<SpotifyExportCollectionItem> followedShows;
+  final List<SpotifyExportCollectionItem> audiobooks;
+
+  // Legacy totals keep snapshots written by importer v1 readable.
   final int savedAlbumCount;
   final int followedArtistCount;
   final int savedEpisodeCount;
@@ -79,17 +125,28 @@ class SpotifyExportLibrary {
   );
 
   Map<String, dynamic> toJson() => {
-    'schema_version': 1,
+    'schema_version': 2,
     'imported_at': importedAt.toIso8601String(),
     'username': username,
     'playlists': playlists.map((playlist) => playlist.toJson()).toList(),
     'saved_tracks': savedTracks.map((track) => track.toJson()).toList(),
     'recent_tracks': recentTracks.map((track) => track.toJson()).toList(),
-    'saved_album_count': savedAlbumCount,
-    'followed_artist_count': followedArtistCount,
-    'saved_episode_count': savedEpisodeCount,
-    'followed_show_count': followedShowCount,
-    'audiobook_count': audiobookCount,
+    'saved_albums': savedAlbums.map((item) => item.toJson()).toList(),
+    'followed_artists': followedArtists.map((item) => item.toJson()).toList(),
+    'saved_episodes': savedEpisodes.map((item) => item.toJson()).toList(),
+    'followed_shows': followedShows.map((item) => item.toJson()).toList(),
+    'audiobooks': audiobooks.map((item) => item.toJson()).toList(),
+    'saved_album_count': savedAlbums.isNotEmpty ? savedAlbums.length : savedAlbumCount,
+    'followed_artist_count': followedArtists.isNotEmpty
+        ? followedArtists.length
+        : followedArtistCount,
+    'saved_episode_count': savedEpisodes.isNotEmpty
+        ? savedEpisodes.length
+        : savedEpisodeCount,
+    'followed_show_count': followedShows.isNotEmpty
+        ? followedShows.length
+        : followedShowCount,
+    'audiobook_count': audiobooks.isNotEmpty ? audiobooks.length : audiobookCount,
   };
 
   factory SpotifyExportLibrary.fromJson(Map<String, dynamic> json) {
@@ -102,7 +159,27 @@ class SpotifyExportLibrary {
           .toList(growable: false);
     }
 
+    List<SpotifyExportCollectionItem> readItems(String key) {
+      final raw = json[key];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map<Object?, Object?>>()
+          .map(
+            (row) => SpotifyExportCollectionItem.fromJson(
+              Map<String, dynamic>.from(row),
+            ),
+          )
+          .where((item) => item.name.isNotEmpty)
+          .toList(growable: false);
+    }
+
     final rawPlaylists = json['playlists'];
+    final savedAlbums = readItems('saved_albums');
+    final followedArtists = readItems('followed_artists');
+    final savedEpisodes = readItems('saved_episodes');
+    final followedShows = readItems('followed_shows');
+    final audiobooks = readItems('audiobooks');
+
     return SpotifyExportLibrary(
       importedAt:
           DateTime.tryParse(json['imported_at']?.toString() ?? '') ??
@@ -120,16 +197,21 @@ class SpotifyExportLibrary {
           : const [],
       savedTracks: readTracks('saved_tracks'),
       recentTracks: readTracks('recent_tracks'),
-      savedAlbumCount: _intValue(json['saved_album_count']),
-      followedArtistCount: _intValue(json['followed_artist_count']),
-      savedEpisodeCount: _intValue(json['saved_episode_count']),
-      followedShowCount: _intValue(json['followed_show_count']),
-      audiobookCount: _intValue(json['audiobook_count']),
+      savedAlbums: savedAlbums,
+      followedArtists: followedArtists,
+      savedEpisodes: savedEpisodes,
+      followedShows: followedShows,
+      audiobooks: audiobooks,
+      savedAlbumCount: _intValue(json['saved_album_count'], fallback: savedAlbums.length),
+      followedArtistCount: _intValue(json['followed_artist_count'], fallback: followedArtists.length),
+      savedEpisodeCount: _intValue(json['saved_episode_count'], fallback: savedEpisodes.length),
+      followedShowCount: _intValue(json['followed_show_count'], fallback: followedShows.length),
+      audiobookCount: _intValue(json['audiobook_count'], fallback: audiobooks.length),
     );
   }
 
-  static int _intValue(Object? value) =>
-      value is num ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? 0;
+  static int _intValue(Object? value, {int fallback = 0}) =>
+      value is num ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
 class SpotifyExportImportService {
@@ -211,7 +293,7 @@ class SpotifyExportImportService {
     final files = <String, String>{};
     for (final entry in archive.files) {
       if (!entry.isFile || entry.name.endsWith('/')) continue;
-      final name = entry.name.split('/').last;
+      final name = entry.name.split(RegExp(r'[/\\\\]')).last;
       if (!name.toLowerCase().endsWith('.json')) continue;
       files[name] = utf8.decode(entry.content, allowMalformed: true);
     }
@@ -230,17 +312,17 @@ class SpotifyExportImportService {
   }) {
     final playlists = <SpotifyExportPlaylist>[];
     final savedTracks = <Track>[];
+    final savedAlbums = <SpotifyExportCollectionItem>[];
+    final followedArtists = <SpotifyExportCollectionItem>[];
+    final savedEpisodes = <SpotifyExportCollectionItem>[];
+    final followedShows = <SpotifyExportCollectionItem>[];
+    final audiobooks = <SpotifyExportCollectionItem>[];
     final history = <({DateTime? date, Track track})>[];
     String? username;
-    var savedAlbumCount = 0;
-    var followedArtistCount = 0;
-    var savedEpisodeCount = 0;
-    var followedShowCount = 0;
-    var audiobookCount = 0;
     var playlistIndex = 0;
 
     for (final entry in files.entries) {
-      final fileName = entry.key.split('/').last.toLowerCase();
+      final fileName = entry.key.split(RegExp(r'[/\\]')).last.toLowerCase();
       final Object? decoded;
       try {
         decoded = jsonDecode(entry.value);
@@ -263,18 +345,46 @@ class SpotifyExportImportService {
           for (final rawItem in rawItems) {
             final item = _map(rawItem);
             final trackData = _map(_value(item, const ['track']));
+            final episodeData = _map(_value(item, const ['episode']));
             final localTrack = _map(_value(item, const ['localTrack']));
-            final data = trackData.isNotEmpty ? trackData : localTrack;
+            final isEpisode = episodeData.isNotEmpty;
+            final data = trackData.isNotEmpty
+                ? trackData
+                : isEpisode
+                ? episodeData
+                : localTrack;
             if (data.isEmpty) continue;
+
             final track = _trackFromExport(
-              name: _text(data, const ['trackName', 'track', 'name']),
-              artist: _text(data, const ['artistName', 'artist', 'artists']),
-              album: _text(data, const ['albumName', 'album']),
-              uri: _text(data, const ['trackUri', 'spotifyTrackUri', 'uri']),
+              name: _text(data, const [
+                'trackName',
+                'episodeName',
+                'track',
+                'episode',
+                'name',
+                'title',
+              ]),
+              artist: _text(data, const [
+                'artistName',
+                'artist',
+                'artists',
+                'showName',
+                'show',
+                'publisher',
+              ]),
+              album: _text(data, const ['albumName', 'album', 'showName', 'show']),
+              uri: _text(data, const [
+                'trackUri',
+                'episodeUri',
+                'spotifyTrackUri',
+                'uri',
+              ]),
               fallbackSeed: '$name:$playlistIndex:${tracks.length}',
+              itemType: isEpisode ? 'episode' : 'track',
             );
             if (track != null) tracks.add(track);
           }
+
           final uri = _text(playlist, const [
             'playlistUri',
             'spotifyUri',
@@ -314,14 +424,69 @@ class SpotifyExportImportService {
           );
           if (track != null) savedTracks.add(track);
         }
-        savedAlbumCount = _list(_value(root, const ['albums'])).length;
-        followedArtistCount = _list(_value(root, const ['artists'])).length;
-        savedEpisodeCount = _list(_value(root, const ['episodes'])).length;
-        followedShowCount = _list(_value(root, const ['shows'])).length;
-        audiobookCount = _list(_value(root, const ['audiobooks'])).length;
-      } else if (fileName == 'userdata.json') {
+
+        savedAlbums.addAll(
+          _collectionItems(
+            _value(root, const ['albums']),
+            category: 'album',
+            nameKeys: const ['album', 'name', 'title'],
+            creatorKeys: const ['artist', 'artists', 'albumArtist', 'album_artist'],
+            uriKeys: const ['uri', 'albumUri', 'spotifyAlbumUri'],
+          ),
+        );
+        followedArtists.addAll(
+          _collectionItems(
+            _value(root, const ['artists']),
+            category: 'artist',
+            nameKeys: const ['name', 'artist', 'artistName'],
+            creatorKeys: const ['genre', 'genres'],
+            uriKeys: const ['uri', 'artistUri', 'spotifyArtistUri'],
+          ),
+        );
+        savedEpisodes.addAll(
+          _collectionItems(
+            _value(root, const ['episodes']),
+            category: 'episode',
+            nameKeys: const ['episode', 'episodeName', 'name', 'title'],
+            creatorKeys: const ['show', 'showName', 'publisher', 'creator'],
+            uriKeys: const ['uri', 'episodeUri', 'spotifyEpisodeUri'],
+          ),
+        );
+        followedShows.addAll(
+          _collectionItems(
+            _value(root, const ['shows']),
+            category: 'show',
+            nameKeys: const ['name', 'show', 'title'],
+            creatorKeys: const ['publisher', 'creator', 'author'],
+            uriKeys: const ['uri', 'showUri', 'spotifyShowUri'],
+          ),
+        );
+        audiobooks.addAll(
+          _collectionItems(
+            _value(root, const ['audiobooks']),
+            category: 'audiobook',
+            nameKeys: const ['name', 'audiobook', 'title'],
+            creatorKeys: const ['author', 'authors', 'narrator', 'creator'],
+            uriKeys: const ['uri', 'audiobookUri', 'spotifyAudiobookUri'],
+          ),
+        );
+      } else if (fileName == 'userdata.json' || fileName == 'identity.json') {
         final root = _map(decoded);
-        username = _optionalText(root, const ['username', 'userName']);
+        final nested = _map(_value(root, const ['identity', 'profile', 'user']));
+        username ??= _optionalText(root, const [
+          'username',
+          'userName',
+          'displayName',
+          'display_name',
+          'name',
+        ]);
+        username ??= _optionalText(nested, const [
+          'username',
+          'userName',
+          'displayName',
+          'display_name',
+          'name',
+        ]);
       } else if (fileName.startsWith('streaminghistory') ||
           fileName.startsWith('streaming_history') ||
           fileName.startsWith('endsong')) {
@@ -329,16 +494,52 @@ class SpotifyExportImportService {
         for (final rawPlay in decoded) {
           final row = _map(rawPlay);
           if (row.isEmpty) continue;
+
+          final episodeUri = _text(row, const [
+            'spotify_episode_uri',
+            'episodeUri',
+            'spotifyEpisodeUri',
+          ]);
+          final episodeName = _text(row, const [
+            'episode_name',
+            'episodeName',
+            'master_metadata_episode_name',
+          ]);
+          final isEpisode = episodeUri.isNotEmpty || episodeName.isNotEmpty;
+
           final track = _trackFromExport(
-            name: _text(row, const ['trackName', 'track_name']),
-            artist: _text(row, const ['artistName', 'artist_name']),
-            album: _text(row, const ['albumName', 'album_name']),
-            uri: _text(row, const [
-              'spotifyTrackUri',
-              'trackUri',
-              'spotify_track_uri',
+            name: _text(row, const [
+              'trackName',
+              'track_name',
+              'master_metadata_track_name',
+              'episode_name',
+              'episodeName',
+              'master_metadata_episode_name',
             ]),
+            artist: _text(row, const [
+              'artistName',
+              'artist_name',
+              'master_metadata_album_artist_name',
+              'episode_show_name',
+              'showName',
+              'master_metadata_show_name',
+            ]),
+            album: _text(row, const [
+              'albumName',
+              'album_name',
+              'master_metadata_album_album_name',
+              'episode_show_name',
+              'showName',
+            ]),
+            uri: episodeUri.isNotEmpty
+                ? episodeUri
+                : _text(row, const [
+                    'spotifyTrackUri',
+                    'trackUri',
+                    'spotify_track_uri',
+                  ]),
             fallbackSeed: 'history:${history.length}',
+            itemType: isEpisode ? 'episode' : 'track',
           );
           if (track == null) continue;
           final date = DateTime.tryParse(
@@ -364,7 +565,14 @@ class SpotifyExportImportService {
       }
     }
 
-    if (playlists.isEmpty && savedTracks.isEmpty && recentTracks.isEmpty) {
+    if (playlists.isEmpty &&
+        savedTracks.isEmpty &&
+        recentTracks.isEmpty &&
+        savedAlbums.isEmpty &&
+        followedArtists.isEmpty &&
+        savedEpisodes.isEmpty &&
+        followedShows.isEmpty &&
+        audiobooks.isEmpty) {
       throw const FormatException(
         'No supported Spotify library data was found in the selected ZIP.',
       );
@@ -376,12 +584,70 @@ class SpotifyExportImportService {
       playlists: playlists,
       savedTracks: savedTracks,
       recentTracks: recentTracks,
-      savedAlbumCount: savedAlbumCount,
-      followedArtistCount: followedArtistCount,
-      savedEpisodeCount: savedEpisodeCount,
-      followedShowCount: followedShowCount,
-      audiobookCount: audiobookCount,
+      savedAlbums: savedAlbums,
+      followedArtists: followedArtists,
+      savedEpisodes: savedEpisodes,
+      followedShows: followedShows,
+      audiobooks: audiobooks,
+      savedAlbumCount: savedAlbums.length,
+      followedArtistCount: followedArtists.length,
+      savedEpisodeCount: savedEpisodes.length,
+      followedShowCount: followedShows.length,
+      audiobookCount: audiobooks.length,
     );
+  }
+
+  static List<SpotifyExportCollectionItem> _collectionItems(
+    Object? rawItems, {
+    required String category,
+    required List<String> nameKeys,
+    required List<String> creatorKeys,
+    required List<String> uriKeys,
+  }) {
+    final result = <SpotifyExportCollectionItem>[];
+    final items = _list(rawItems);
+    for (var index = 0; index < items.length; index++) {
+      final row = _map(items[index]);
+      if (row.isEmpty) continue;
+      final name = _displayText(
+        _value(row, nameKeys),
+        const ['name', 'title', 'album', 'artist', 'episode', 'show', 'audiobook'],
+      );
+      if (name.isEmpty) continue;
+      final creator = _displayText(
+        _value(row, creatorKeys),
+        const ['name', 'title', 'artist', 'publisher', 'author', 'show'],
+      );
+      final uri = _text(row, uriKeys);
+      final resourceId = _spotifyResourceId(uri, category);
+      result.add(
+        SpotifyExportCollectionItem(
+          id: resourceId ??
+              'spotify-export-$category-${_stableHash('$name:$creator:$index')}',
+          name: name,
+          category: category,
+          creator: creator,
+          uri: uri,
+        ),
+      );
+    }
+    return result;
+  }
+
+  static String _displayText(Object? value, List<String> nestedKeys) {
+    if (value == null) return '';
+    if (value is Map) return _text(_map(value), nestedKeys);
+    if (value is List) {
+      return value
+          .map(
+            (item) => item is Map
+                ? _text(_map(item), nestedKeys)
+                : item.toString().trim(),
+          )
+          .where((item) => item.isNotEmpty)
+          .join(', ');
+    }
+    return value.toString().trim();
   }
 
   static Track? _trackFromExport({
@@ -390,29 +656,36 @@ class SpotifyExportImportService {
     required String album,
     required String uri,
     required String fallbackSeed,
+    String itemType = 'track',
   }) {
     if (name.trim().isEmpty) return null;
-    final spotifyId = _spotifyTrackId(uri);
+    final resourceType = itemType == 'episode' ? 'episode' : 'track';
+    final spotifyId = _spotifyResourceId(uri, resourceType);
     return Track(
       id:
           spotifyId ??
-          'spotify-export:${_stableHash('$fallbackSeed:$name:$artist')}',
+          'spotify-export-${_stableHash('$fallbackSeed:$name:$artist')}',
       name: name.trim(),
       artistName: artist.trim().isEmpty ? 'Unknown Artist' : artist.trim(),
       albumName: album.trim(),
       duration: 0,
       source: null,
+      itemType: itemType,
     );
   }
 
-  static String? _spotifyTrackId(String uri) {
+  static String? _spotifyResourceId(String uri, String category) {
     final value = uri.trim();
-    final uriMatch = RegExp(
-      r'^spotify:track:([A-Za-z0-9]+)$',
-    ).firstMatch(value);
-    if (uriMatch != null) return uriMatch.group(1);
+    final prefix = 'spotify:$category:';
+    if (value.startsWith(prefix)) {
+      final id = value.substring(prefix.length);
+      if (RegExp(r'^[A-Za-z0-9]+$').hasMatch(id)) return id;
+    }
     final urlMatch = RegExp(
-      r'open\.spotify\.com/track/([A-Za-z0-9]+)',
+      'open\\\\.spotify\\\\.com/(?:intl-[^/]+/)?' +
+          RegExp.escape(category) +
+          r'/([A-Za-z0-9]+)',
+      caseSensitive: false,
     ).firstMatch(value);
     return urlMatch?.group(1);
   }
