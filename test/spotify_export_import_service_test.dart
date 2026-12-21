@@ -96,16 +96,17 @@ void main() {
               'msPlayed': 180000,
             },
           ]),
-          'archive-1/Extended Streaming History/StreamingHistory_music_0.json': jsonEncode([
-            {
-              'endTime': '2025-12-20 12:00',
-              'artistName': 'Archive Artist',
-              'trackName': 'Archive Track',
-              'albumName': 'Archive Album',
-              'spotifyTrackUri': 'spotify:track:archive123',
-              'msPlayed': 180000,
-            },
-          ]),
+          'archive-1/Extended Streaming History/StreamingHistory_music_0.json':
+              jsonEncode([
+                {
+                  'endTime': '2025-12-20 12:00',
+                  'artistName': 'Archive Artist',
+                  'trackName': 'Archive Track',
+                  'albumName': 'Archive Album',
+                  'spotifyTrackUri': 'spotify:track:archive123',
+                  'msPlayed': 180000,
+                },
+              ]),
           'Account Data/Streaming_History_Audio_2025-2026_0.json': jsonEncode([
             {
               'ts': '2026-12-19T18:00:00Z',

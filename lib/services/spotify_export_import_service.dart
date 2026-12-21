@@ -269,7 +269,8 @@ class SpotifyExportImportService {
       }
 
       for (final entry in archiveFiles.entries) {
-        files['archive-' + archiveIndex.toString() + '/' + entry.key] = entry.value;
+        files['archive-' + archiveIndex.toString() + '/' + entry.key] =
+            entry.value;
       }
     }
 

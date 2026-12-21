@@ -294,7 +294,9 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                               )
                             : const Icon(Icons.file_upload_outlined),
                         label: Text(
-                          _isImporting ? 'Importing…' : 'Import / replace Spotify export ZIPs',
+                          _isImporting
+                              ? 'Importing…'
+                              : 'Import / replace Spotify export ZIPs',
                         ),
                       ),
                       const SizedBox(height: 8),
