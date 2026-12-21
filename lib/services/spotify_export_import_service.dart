@@ -40,7 +40,7 @@ class SpotifyExportPlaylist {
       lastModifiedDate: json['last_modified_date']?.toString(),
       tracks: rawTracks is List
           ? rawTracks
-                .whereType<Map>()
+                .whereType<Map<Object?, Object?>>()
                 .map((row) => Track.fromJson(Map<String, dynamic>.from(row)))
                 .toList(growable: false)
           : const [],
@@ -97,7 +97,7 @@ class SpotifyExportLibrary {
       final raw = json[key];
       if (raw is! List) return const [];
       return raw
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map((row) => Track.fromJson(Map<String, dynamic>.from(row)))
           .toList(growable: false);
     }
@@ -110,7 +110,7 @@ class SpotifyExportLibrary {
       username: json['username']?.toString(),
       playlists: rawPlaylists is List
           ? rawPlaylists
-                .whereType<Map>()
+                .whereType<Map<Object?, Object?>>()
                 .map(
                   (row) => SpotifyExportPlaylist.fromJson(
                     Map<String, dynamic>.from(row),
@@ -210,10 +210,7 @@ class SpotifyExportImportService {
       if (!entry.isFile || entry.name.endsWith('/')) continue;
       final name = entry.name.split('/').last;
       if (!name.toLowerCase().endsWith('.json')) continue;
-      final payload = entry.content;
-      if (payload is List<int>) {
-        files[name] = utf8.decode(payload, allowMalformed: true);
-      }
+      files[name] = utf8.decode(entry.content, allowMalformed: true);
     }
     if (files.isEmpty) {
       throw const FormatException(
