@@ -255,22 +255,19 @@ class SpotifyExportImportService {
       final bytes = await selectedFile.readAsBytes();
       if (bytes.isEmpty) {
         throw FormatException(
-          'The selected ZIP file "' + selectedFile.name + '" is empty.',
+          'The selected ZIP file "${selectedFile.name}" is empty.',
         );
       }
 
       final archiveFiles = _extractJsonFiles(bytes);
       if (archiveFiles.isEmpty) {
         throw FormatException(
-          'The selected ZIP file "' +
-              selectedFile.name +
-              '" does not contain readable Spotify JSON files.',
+          'The selected ZIP file "${selectedFile.name}" does not contain readable Spotify JSON files.',
         );
       }
 
       for (final entry in archiveFiles.entries) {
-        files['archive-' + archiveIndex.toString() + '/' + entry.key] =
-            entry.value;
+        files['archive-${archiveIndex}/${entry.key}'] = entry.value;
       }
     }
 
@@ -749,9 +746,7 @@ class SpotifyExportImportService {
       if (RegExp(r'^[A-Za-z0-9]+$').hasMatch(id)) return id;
     }
     final urlMatch = RegExp(
-      'open\\.spotify\\.com/(?:intl-[^/]+/)?' +
-          RegExp.escape(category) +
-          r'/([A-Za-z0-9]+)',
+      'open\\.spotify\\.com/(?:intl-[^/]+/)?${RegExp.escape(category)}/([A-Za-z0-9]+)',
       caseSensitive: false,
     ).firstMatch(value);
     return urlMatch?.group(1);
