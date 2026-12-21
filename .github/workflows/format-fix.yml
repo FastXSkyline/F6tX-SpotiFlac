@@ -19,7 +19,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
+          flutter-version: 3.47.7
       - name: Apply Dart formatting
         run: dart format lib test integration_test scripts/prepare_flutter_sdk.dart
       - name: Commit formatted files
