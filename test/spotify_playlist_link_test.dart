@@ -22,10 +22,8 @@ void main() {
       expect(SpotifyPlaylistLink.normalize(link), link);
     });
 
-    test('accepts Spotify short links for extension resolution', () {
-      const link = 'https://spotify.link/AbCdEf123';
-
-      expect(SpotifyPlaylistLink.normalize(link), link);
+    test('rejects Spotify short links that the URL handler cannot resolve', () {
+      expect(SpotifyPlaylistLink.normalize('https://spotify.link/AbCdEf123'), isNull);
     });
 
     test('rejects track, album, non-Spotify, and malformed links', () {

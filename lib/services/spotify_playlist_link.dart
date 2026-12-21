@@ -13,8 +13,8 @@ class SpotifyPlaylistLink {
   /// Returns a trimmed, supported playlist URI or URL, otherwise null.
   ///
   /// Regular playlist URLs and Spotify URIs are validated by their playlist
-  /// resource type. Spotify short links are accepted and left for the URL
-  /// handler to resolve.
+  /// resource type. Short-link hosts are rejected because the extension URL
+  /// handler cannot be assumed to follow their redirects.
   static String? normalize(String input) {
     final value = input.trim();
     if (value.isEmpty) return null;
@@ -29,12 +29,6 @@ class SpotifyPlaylistLink {
     }
 
     final host = uri.host.toLowerCase();
-    if (host == 'spotify.link' || host == 'www.spotify.link') {
-      return uri.pathSegments.any((segment) => segment.isNotEmpty)
-          ? uri.toString()
-          : null;
-    }
-
     const spotifyHosts = {
       'open.spotify.com',
       'spotify.com',

@@ -36,6 +36,7 @@ extension _QueueTabSpotifyPlaylistImport on _QueueTabState {
     final controller = TextEditingController();
     final imported = await showDialog<_ImportedSpotifyPlaylist>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
         var isImporting = false;
         String? errorMessage;
@@ -71,8 +72,8 @@ extension _QueueTabSpotifyPlaylistImport on _QueueTabState {
                   if (result.error == 'url_not_recognized') {
                     throw StateError(
                       'No enabled metadata extension recognizes Spotify '
-                      'playlist links. Install or enable an extension with a '
-                      'Spotify playlist URL handler in Settings > Extensions.',
+                      'playlist links. Install a compatible metadata provider '
+                      'whose source is authorized to supply this data.',
                     );
                   }
                   throw StateError(result.error!);
@@ -86,8 +87,11 @@ extension _QueueTabSpotifyPlaylistImport on _QueueTabState {
                   );
                 }
 
-                final collections = ref.read(libraryCollectionsProvider.notifier);
-                final playlistId = await collections.createPlaylist(playlistName);
+                final collections = ref
+                    .read(libraryCollectionsProvider.notifier);
+                final playlistId = await collections.createPlaylist(
+                  playlistName,
+                );
                 try {
                   await collections.addTracksToPlaylist(
                     playlistId,
@@ -126,11 +130,13 @@ extension _QueueTabSpotifyPlaylistImport on _QueueTabState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Paste a public Spotify playlist link. SpotiFLAC will '
-                    'resolve its tracks through an enabled metadata extension '
-                    'and save them in your Playlists. Spotify Premium is not '
-                    'required. Imported playlists are local snapshots; '
-                    're-import the link to pick up later changes.',
+                    'Paste a public Spotify playlist link. SpotiFLAC asks '
+                    'an installed metadata extension to resolve its tracks '
+                    'and saves them in your local Playlists. No Spotify login '
+                    'is performed here. The extension must support this link '
+                    'and be authorized to provide its data. This is a one-time '
+                    'snapshot, not live sync; importing again creates a new '
+                    'local playlist.',
                   ),
                   const SizedBox(height: 16),
                   TextField(
