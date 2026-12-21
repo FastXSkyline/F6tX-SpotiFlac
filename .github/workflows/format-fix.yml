@@ -1,4 +1,4 @@
-name: Temporary Dart format fix
+name: Pinned Dart format fix
 
 on:
   push:
