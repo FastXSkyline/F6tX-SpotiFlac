@@ -573,7 +573,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                         ClickableArtistName(
                           artistName: item.artists,
                           coverUrl: item.coverUrl,
-                          extensionId: item.providerId,
+                          extensionId: _providerIdForExploreItem(item),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                           maxLines: 1,
