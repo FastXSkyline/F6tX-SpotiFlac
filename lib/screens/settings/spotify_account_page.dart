@@ -61,9 +61,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
     }
   }
 
-  Future<void> _openImportedCollection(
-    SpotifyExportCollectionItem item,
-  ) async {
+  Future<void> _openImportedCollection(SpotifyExportCollectionItem item) async {
     final value = item.uri.trim();
     Uri? target;
     if (value.startsWith('https://') || value.startsWith('http://')) {
@@ -72,7 +70,8 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
       final resourceId = RegExp(r'^spotify:[a-z]+:([A-Za-z0-9]+)$')
           .firstMatch(value)
           ?.group(1);
-      final id = resourceId ??
+      final id =
+          resourceId ??
           (RegExp(r'^[A-Za-z0-9]+$').hasMatch(item.id) ? item.id : null);
       if (id != null) {
         target = Uri.parse('https://open.spotify.com/${item.category}/$id');
@@ -158,8 +157,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                     return _ImportPanel(
                       icon: Icons.library_music_outlined,
                       title: 'Import your Spotify library',
-                      message:
-                          'Download your Account Data ZIP from Spotify, then select it here. No Premium subscription, Spotify login, or API key is required.',
+                      message: 'Download your Account Data ZIP from Spotify, then select it here. No Premium subscription, Spotify login, or API key is required.',
                       actionLabel: 'Choose Spotify export ZIP',
                       isLoading: _isImporting,
                       onImport: _importSpotifyData,
@@ -324,9 +322,8 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       const SizedBox(height: 12),
                       Text(
                         'Home shows your playlists, liked songs, recent listening, saved albums, followed artists, podcast episodes, shows and audiobooks included in the export. Profile lists those collections too. This is a local snapshot, not live sync; Spotify does not include full profile artwork in this export. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   );
@@ -382,9 +379,8 @@ class _ImportPanel extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 22),
             FilledButton.icon(
@@ -490,15 +486,13 @@ class _LibraryMetric extends StatelessWidget {
         children: [
           Text(
             value.toString(),
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),

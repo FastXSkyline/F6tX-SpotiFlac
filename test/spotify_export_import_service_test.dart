@@ -68,10 +68,18 @@ void main() {
               },
             ],
             'shows': [
-              {'name': 'Show One', 'publisher': 'Publisher', 'uri': 'spotify:show:show1'},
+              {
+                'name': 'Show One',
+                'publisher': 'Publisher',
+                'uri': 'spotify:show:show1',
+              },
             ],
             'audiobooks': [
-              {'name': 'Book One', 'author': 'Author One', 'uri': 'spotify:audiobook:book1'},
+              {
+                'name': 'Book One',
+                'author': 'Author One',
+                'uri': 'spotify:audiobook:book1',
+              },
             ],
           }),
           'Account Data/Userdata.json': jsonEncode({
