@@ -265,7 +265,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       if (data.savedEpisodes.isNotEmpty)
                         _SpotifyExportCollectionList(
                           title: 'Saved episodes',
-                          icon: Icons.podcasts_outlined,
+                          icon: Icons.podcasts,
                           items: data.savedEpisodes,
                           onOpen: _openImportedCollection,
                         ),

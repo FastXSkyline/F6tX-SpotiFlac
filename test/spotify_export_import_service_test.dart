@@ -126,7 +126,7 @@ void main() {
         expect(library.audiobookCount, 1);
 
         final restored = SpotifyExportLibrary.fromJson(library.toJson());
-        expect(restored.playlistTrackCount, 1);
+        expect(restored.playlistTrackCount, 2);
         expect(restored.savedTracks.single.name, 'Liked Track');
         expect(restored.savedAlbums.single.uri, 'spotify:album:album1');
         expect(restored.followedArtists.single.name, 'Artist One');

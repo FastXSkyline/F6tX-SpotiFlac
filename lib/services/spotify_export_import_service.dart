@@ -682,7 +682,7 @@ class SpotifyExportImportService {
       if (RegExp(r'^[A-Za-z0-9]+$').hasMatch(id)) return id;
     }
     final urlMatch = RegExp(
-      'open\\\\.spotify\\\\.com/(?:intl-[^/]+/)?' +
+      'open\\.spotify\\.com/(?:intl-[^/]+/)?' +
           RegExp.escape(category) +
           r'/([A-Za-z0-9]+)',
       caseSensitive: false,
