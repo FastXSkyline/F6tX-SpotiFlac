@@ -156,7 +156,10 @@ class SpotifyExportImportService {
         library.savedTracks.isEmpty &&
         library.recentTracks.isEmpty &&
         library.savedAlbumCount == 0 &&
-        library.followedArtistCount == 0) {
+        library.followedArtistCount == 0 &&
+        library.savedEpisodeCount == 0 &&
+        library.followedShowCount == 0 &&
+        library.audiobookCount == 0) {
       throw const FormatException(
         'No Spotify playlists or library items were found. Choose the Account Data ZIP downloaded from Spotify.',
       );
