@@ -253,7 +253,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        'Your playlists, liked songs and recent listening are now available on Home. This is a local snapshot: Spotify exports do not include live syncing or all profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
+                        'Home shows your playlists, liked songs and recent listening. Profile also lists saved albums, followed artists, podcast episodes, shows and audiobooks included in the export. This is a local snapshot, not live sync; Spotify exports do not include full profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
