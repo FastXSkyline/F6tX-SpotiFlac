@@ -64,6 +64,7 @@ import 'package:spotiflac/models/unified_library_item.dart';
 import 'package:spotiflac/providers/download_queue_provider.dart';
 import 'package:spotiflac/providers/extension_provider.dart';
 import 'package:spotiflac/providers/library_collections_provider.dart';
+import 'package:spotiflac/providers/track_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/local_library_provider.dart';
 import 'package:spotiflac/providers/playback_provider.dart';
@@ -71,6 +72,7 @@ import 'package:spotiflac/providers/music_player_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
 import 'package:spotiflac/services/music_player_service.dart';
 import 'package:spotiflac/services/library_database.dart';
+import 'package:spotiflac/services/spotify_playlist_link.dart';
 import 'package:spotiflac/services/album_completeness.dart';
 import 'package:spotiflac/services/local_track_redownload_service.dart';
 import 'package:spotiflac/services/batch_track_actions.dart';
@@ -116,6 +118,7 @@ part 'queue_tab_item_widgets.dart';
 part 'queue_tab_download_labels.dart';
 part 'queue_tab_download_dialogs.dart';
 part 'queue_tab_filter_sheet.dart';
+part 'queue_tab_playlist_import.dart';
 
 const _historyItemForCompletionBridge = CompletionBridgeTracker.historyItemFor;
 
@@ -633,6 +636,11 @@ class _QueueTabState extends ConsumerState<QueueTab> {
         !isAlbumCompletenessFilter(_filterMetadata) &&
         !_isSelectionMode &&
         !_isPlaylistSelectionMode;
+    final showSpotifyPlaylistImport =
+        !searchingLibrary &&
+        (widget.librarySection == 'playlists' ||
+            (widget.librarySection == null &&
+                historyFilterMode == 'playlists'));
     final countsValue = searchingLibrary
         ? const AsyncData(
             QueueLibraryCounts(
@@ -832,6 +840,11 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                     title: widget.librarySection == 'playlists'
                         ? context.l10n.searchPlaylists
                         : context.l10n.searchSongs,
+                  ),
+
+                if (showSpotifyPlaylistImport)
+                  SliverToBoxAdapter(
+                    child: _buildSpotifyPlaylistImportAction(context),
                   ),
 
                 if (shouldShowLibraryControls || hasQueueItems)
