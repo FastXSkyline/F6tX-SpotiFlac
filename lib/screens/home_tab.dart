@@ -808,7 +808,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
     );
     final hasHomeFeedExtension =
         _showsHome &&
-        (usesImportedSpotifyFeed || ref.watch(homeFeedExtensionProvider) != null);
+        (usesImportedSpotifyFeed ||
+            ref.watch(homeFeedExtensionProvider) != null);
     final homeFeedDisabled =
         _showsHome &&
         ref.watch(

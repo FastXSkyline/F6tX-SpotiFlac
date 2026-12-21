@@ -505,7 +505,8 @@ class ExploreNotifier extends Notifier<ExploreState> {
         if (imported == null) {
           state = state.copyWith(
             isLoading: false,
-            error: 'Import your Spotify Account Data ZIP from the Spotify account page.',
+            error:
+                'Import your Spotify Account Data ZIP from the Spotify account page.',
           );
           return;
         }

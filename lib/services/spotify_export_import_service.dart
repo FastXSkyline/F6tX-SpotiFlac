@@ -177,17 +177,13 @@ class SpotifyExportImportService {
     try {
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return null;
-      return SpotifyExportLibrary.fromJson(
-        Map<String, dynamic>.from(decoded),
-      );
+      return SpotifyExportLibrary.fromJson(Map<String, dynamic>.from(decoded));
     } on FormatException {
       return null;
     }
   }
 
-  static Future<void> saveImportedLibrary(
-    SpotifyExportLibrary library,
-  ) async {
+  static Future<void> saveImportedLibrary(SpotifyExportLibrary library) async {
     final file = await _storedFile();
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');
@@ -279,10 +275,11 @@ class SpotifyExportImportService {
             );
             if (track != null) tracks.add(track);
           }
-          final uri = _text(
-            playlist,
-            const ['playlistUri', 'spotifyUri', 'uri'],
-          );
+          final uri = _text(playlist, const [
+            'playlistUri',
+            'spotifyUri',
+            'uri',
+          ]);
           final id = uri.isNotEmpty
               ? uri
               : 'spotify-export-playlist-${_stableHash('$name:$playlistIndex')}';
@@ -290,14 +287,14 @@ class SpotifyExportImportService {
             SpotifyExportPlaylist(
               id: id,
               name: name,
-              description: _optionalText(
-                playlist,
-                const ['description', 'playlistDescription'],
-              ),
-              lastModifiedDate: _optionalText(
-                playlist,
-                const ['lastModifiedDate', 'last_modified_date'],
-              ),
+              description: _optionalText(playlist, const [
+                'description',
+                'playlistDescription',
+              ]),
+              lastModifiedDate: _optionalText(playlist, const [
+                'lastModifiedDate',
+                'last_modified_date',
+              ]),
               tracks: tracks,
             ),
           );
@@ -318,16 +315,10 @@ class SpotifyExportImportService {
           if (track != null) savedTracks.add(track);
         }
         savedAlbumCount = _list(_value(root, const ['albums'])).length;
-        followedArtistCount = _list(
-          _value(root, const ['artists']),
-        ).length;
-        savedEpisodeCount = _list(
-          _value(root, const ['episodes']),
-        ).length;
+        followedArtistCount = _list(_value(root, const ['artists'])).length;
+        savedEpisodeCount = _list(_value(root, const ['episodes'])).length;
         followedShowCount = _list(_value(root, const ['shows'])).length;
-        audiobookCount = _list(
-          _value(root, const ['audiobooks']),
-        ).length;
+        audiobookCount = _list(_value(root, const ['audiobooks'])).length;
       } else if (fileName == 'userdata.json') {
         final root = _map(decoded);
         username = _optionalText(root, const ['username', 'userName']);
@@ -403,7 +394,9 @@ class SpotifyExportImportService {
     if (name.trim().isEmpty) return null;
     final spotifyId = _spotifyTrackId(uri);
     return Track(
-      id: spotifyId ?? 'spotify-export:${_stableHash('$fallbackSeed:$name:$artist')}',
+      id:
+          spotifyId ??
+          'spotify-export:${_stableHash('$fallbackSeed:$name:$artist')}',
       name: name.trim(),
       artistName: artist.trim().isEmpty ? 'Unknown Artist' : artist.trim(),
       albumName: album.trim(),
@@ -414,7 +407,9 @@ class SpotifyExportImportService {
 
   static String? _spotifyTrackId(String uri) {
     final value = uri.trim();
-    final uriMatch = RegExp(r'^spotify:track:([A-Za-z0-9]+)$').firstMatch(value);
+    final uriMatch = RegExp(
+      r'^spotify:track:([A-Za-z0-9]+)$',
+    ).firstMatch(value);
     if (uriMatch != null) return uriMatch.group(1);
     final urlMatch = RegExp(
       r'open\.spotify\.com/track/([A-Za-z0-9]+)',
@@ -437,8 +432,7 @@ class SpotifyExportImportService {
     );
   }
 
-  static List<dynamic> _list(Object? value) =>
-      value is List ? value : const [];
+  static List<dynamic> _list(Object? value) => value is List ? value : const [];
 
   static Object? _value(Map<String, dynamic> source, List<String> names) {
     for (final name in names) {

@@ -424,7 +424,9 @@ extension _HomeTabExploreUI on _HomeTabState {
               .firstOrNull;
           if (playlist == null) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('This imported playlist is no longer available.')),
+              const SnackBar(
+                content: Text('This imported playlist is no longer available.'),
+              ),
             );
             return;
           }

@@ -147,9 +147,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                                   ? data.username!
                                   : 'Spotify library',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
+                              style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 6),
@@ -256,8 +254,9 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       const SizedBox(height: 12),
                       Text(
                         'Your playlists, liked songs and recent listening are now available on Home. This is a local snapshot: Spotify exports do not include live syncing or all profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   );
@@ -313,8 +312,9 @@ class _ImportPanel extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 22),
             FilledButton.icon(
@@ -365,15 +365,15 @@ class _LibraryMetric extends StatelessWidget {
         children: [
           Text(
             value.toString(),
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
