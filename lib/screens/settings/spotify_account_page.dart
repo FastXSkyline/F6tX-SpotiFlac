@@ -158,7 +158,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       icon: Icons.library_music_outlined,
                       title: 'Import your Spotify library',
                       message:
-                          'Download Account Data and Extended Streaming History from Spotify. Select both ZIP files together here so SpotiFLAC can combine your library and listening history. No Premium subscription, Spotify login, or API key is required.',
+                          'Download Account Data and Extended Streaming History from Spotify. Select both ZIP files together here so SpotiFLAC can combine your library and recent listening records. No Premium subscription, Spotify login, or API key is required.',
                       actionLabel: 'Choose Spotify export ZIP',
                       isLoading: _isImporting,
                       onImport: _importSpotifyData,
@@ -324,7 +324,7 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        'Select Account Data and Extended Streaming History ZIPs together to include your library and full exported listening history. Home shows playlists, liked songs, recent listening, saved albums, followed artists, podcast episodes, shows and audiobooks found in those files. This is a local snapshot, not live sync; Spotify does not include full profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
+                        'Select Account Data and Extended Streaming History ZIPs together to include your library and recent listening records. Home shows playlists, liked songs, recent listening, saved albums, followed artists, podcast episodes, shows and audiobooks found in those files. This is a local snapshot, not live sync; Spotify does not include full profile artwork. Imported tracks can be searched and downloaded using your configured SpotiFLAC providers.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
