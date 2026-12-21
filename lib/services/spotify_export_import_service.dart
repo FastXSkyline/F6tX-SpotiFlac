@@ -234,7 +234,7 @@ class SpotifyExportLibrary {
       : int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
-// Imports Spotify Account Data locally without OAuth or Web API access.
+// Imports one or more Spotify Account Data ZIPs locally without OAuth or Web API access.
 class SpotifyExportImportService {
   SpotifyExportImportService._();
 
