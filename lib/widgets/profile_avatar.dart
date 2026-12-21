@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
 import 'package:spotiflac/widgets/spotify_profile_avatar.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';

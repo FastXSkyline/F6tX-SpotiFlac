@@ -887,8 +887,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
         !homeFeedDisabled &&
         !hasExploreContent &&
         homeFeedError != null;
-    final showFeedSurface =
-        showExplore || showExploreLoading || showExploreError;
+    // Keep local Home sections available when the online feed fails.
+    // The feed error is rendered separately below.
+    final showFeedSurface = showExplore || showExploreLoading;
     // Only a surface with a search field asks for a search provider. The
     // SpotiFLAC Home browses without one, so it never stops at this prompt.
     final showEmptyHomeState =
@@ -1017,7 +1018,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
               ),
               if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
               if (showExploreLoading) _buildExploreLoadingSliver(),
-              if (showExploreError) _buildExploreErrorSliver(homeFeedError!),
+              if (showExploreError) _buildExploreErrorSliver(homeFeedError),
               if (_showsSearch && !showLibraryResults)
                 _buildSearchResultsSliver(
                   colorScheme: colorScheme,
@@ -1421,8 +1422,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
                 Text(
                   context.l10n.homeEmptySubtitle,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

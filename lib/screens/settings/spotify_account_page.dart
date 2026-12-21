@@ -104,7 +104,8 @@ class SpotifyAccountPage extends ConsumerWidget {
                     ? _AccountMessage(
                         icon: Icons.music_note_outlined,
                         title: 'Connect your Spotify account',
-                        message: 'Connect Spotify through SpotiLists to show your real profile, playlists and saved tracks here.',
+                        message:
+                            'Connect Spotify through SpotiLists to show your real profile, playlists and saved tracks here.',
                         actionLabel: 'Connect Spotify',
                         onAction: () => _openSpotiListsSettings(context, ref),
                       )
@@ -131,9 +132,9 @@ class SpotifyAccountPage extends ConsumerWidget {
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                   ),
                                 ],
@@ -157,7 +158,8 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.home_outlined,
                             title: 'Use Spotify on Home',
-                            subtitle: 'Show your Spotify playlists and liked songs on the Home tab.',
+                            subtitle:
+                                'Show your Spotify playlists and liked songs on the Home tab.',
                             onPressed: () async {
                               ref
                                   .read(settingsProvider.notifier)
@@ -171,7 +173,8 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.refresh,
                             title: 'Refresh Spotify data',
-                            subtitle: 'Reload your profile, playlists and liked songs.',
+                            subtitle:
+                                'Reload your profile, playlists and liked songs.',
                             onPressed: () async {
                               ref.invalidate(spotifyAccountProvider);
                               await ref
@@ -183,7 +186,8 @@ class SpotifyAccountPage extends ConsumerWidget {
                           _AccountAction(
                             icon: Icons.settings_outlined,
                             title: 'Connection settings',
-                            subtitle: 'Manage your Client ID and Spotify permissions.',
+                            subtitle:
+                                'Manage your Client ID and Spotify permissions.',
                             onPressed: () =>
                                 _openSpotiListsSettings(context, ref),
                           ),
@@ -242,8 +246,9 @@ class _AccountMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(

@@ -226,8 +226,8 @@ void main() {
       expect(settings.dy, greaterThan(600));
       expect(settings.dx, closeTo(home.dx, 1));
 
-      await tester.tap(find.text('settings'));
-      await tester.tap(find.text('library'));
+      await tester.tap(find.byKey(const ValueKey('desktop-rail:settings')));
+      await tester.tap(find.byKey(const ValueKey('desktop-rail:library')));
       expect(selections, [ShellTab.settings, ShellTab.library]);
     });
 
@@ -565,7 +565,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.comma, control: true);
       await press(tester, LogicalKeyboardKey.keyF, control: true);
       expect(requested, [
-        ShellTab.search,
+        ShellTab.library,
         ShellTab.home,
         ShellTab.settings,
         ShellTab.search,

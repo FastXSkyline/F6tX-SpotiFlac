@@ -26,12 +26,13 @@ void main() {
   });
 
   group('default theme style', () {
-    test('stays Material on mobile', () {
-      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-        debugDefaultTargetPlatformOverride = platform;
-        expect(defaultAppThemeStyle(), AppThemeStyle.material);
-        expect(themeStyleFromString(null), AppThemeStyle.material);
-      }
+    test('uses Material on Android and Vitrine on iOS', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(defaultAppThemeStyle(), AppThemeStyle.material);
+      expect(themeStyleFromString(null), AppThemeStyle.material);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(defaultAppThemeStyle(), AppThemeStyle.vitrine);
+      expect(themeStyleFromString(null), AppThemeStyle.vitrine);
     });
 
     test('is SpotiFLAC on macOS and Material on Windows and Linux', () {

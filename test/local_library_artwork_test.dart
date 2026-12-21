@@ -169,7 +169,10 @@ void main() {
       );
       await tester.pumpAndSettle();
     });
-    expect(find.text(scannedCover.path), findsOneWidget);
+    expect(
+      find.text(scannedCover.uri.toFilePath(windows: Platform.isWindows)),
+      findsOneWidget,
+    );
     expect(extractions, 0);
     expect(tester.takeException(), isNull);
   });

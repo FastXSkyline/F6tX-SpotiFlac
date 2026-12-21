@@ -115,7 +115,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Tab bar',
-                  subtitle: 'Separate tab ordering and custom-tab controls are not implemented yet',
+                  subtitle:
+                      'Separate tab ordering and custom-tab controls are not implemented yet',
                   icon: Icons.view_carousel,
                   color: Colors.grey,
                   page: null,
@@ -131,7 +132,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Home',
-                  subtitle: 'Home feed content comes from SpotiFLAC providers; no separate Vitrine Home settings page exists.',
+                  subtitle:
+                      'Home feed content comes from SpotiFLAC providers; no separate Vitrine Home settings page exists.',
                   icon: Icons.home,
                   color: Colors.brown,
                   page: null,
@@ -172,7 +174,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Artists',
-                  subtitle: 'SpotiFLAC has no separate artist customization page yet.',
+                  subtitle:
+                      'SpotiFLAC has no separate artist customization page yet.',
                   icon: Icons.mic,
                   color: Colors.cyan,
                   page: null,
@@ -188,7 +191,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Karaoke',
-                  subtitle: 'Vitrine hooks Spotify Sing; SpotiFLAC currently provides synced lyrics, not the same Sing engine',
+                  subtitle:
+                      'Vitrine hooks Spotify Sing; SpotiFLAC currently provides synced lyrics, not the same Sing engine',
                   icon: Icons.mic,
                   color: Colors.deepPurple,
                   page: null,
@@ -229,7 +233,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Live Activity',
-                  subtitle: 'SpotiFLAC has an iOS player widget; Vitrine Live Activity is a different Spotify integration',
+                  subtitle:
+                      'SpotiFLAC has an iOS player widget; Vitrine Live Activity is a different Spotify integration',
                   icon: Icons.phone_iphone,
                   color: Colors.orange,
                   page: null,
@@ -237,7 +242,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'AirPods gestures',
-                  subtitle: 'Spotify-specific gesture hooks are not available in the standalone player',
+                  subtitle:
+                      'Spotify-specific gesture hooks are not available in the standalone player',
                   icon: Icons.headphones,
                   color: Colors.cyan,
                   page: null,
@@ -263,7 +269,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Lock screen',
-                  subtitle: 'iOS lock-screen media controls work natively; there is no separate Vitrine-style page.',
+                  subtitle:
+                      'iOS lock-screen media controls work natively; there is no separate Vitrine-style page.',
                   icon: Icons.lock,
                   color: Colors.lightBlue,
                   page: null,
@@ -279,7 +286,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Premium, ads & privacy',
-                  subtitle: 'Spotify Premium and ad-removal hooks do not apply to this standalone app',
+                  subtitle:
+                      'Spotify Premium and ad-removal hooks do not apply to this standalone app',
                   icon: Icons.shield,
                   color: Colors.blue,
                   page: null,
@@ -295,7 +303,8 @@ class ModSettingsPage extends ConsumerWidget {
                 _entry(
                   context,
                   title: 'Labs',
-                  subtitle: 'No Vitrine-compatible Labs panel exists in SpotiFLAC yet',
+                  subtitle:
+                      'No Vitrine-compatible Labs panel exists in SpotiFLAC yet',
                   icon: Icons.science,
                   color: Colors.green,
                   page: null,

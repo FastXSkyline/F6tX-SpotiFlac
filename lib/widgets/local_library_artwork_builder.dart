@@ -51,7 +51,7 @@ class _LocalLibraryArtworkBuilderState
     try {
       final path = _coverPath!;
       if (path.startsWith('file://')) {
-        _coverPath = Uri.parse(path).toFilePath();
+        _coverPath = Uri.parse(path).toFilePath(windows: Platform.isWindows);
       }
       final stat = await File(_coverPath!).stat();
       available = stat.type == FileSystemEntityType.file && stat.size > 0;

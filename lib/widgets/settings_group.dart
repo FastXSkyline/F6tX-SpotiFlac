@@ -535,12 +535,12 @@ class SettingsItem extends StatelessWidget {
                               subtitle!,
                               style:
                                   (context.isSpotiFLAC
-                                          ? Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                          : Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium)
+                                          ? Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall
+                                          : Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium)
                                       ?.copyWith(
                                         color: colorScheme.onSurfaceVariant,
                                       ),
