@@ -234,7 +234,7 @@ class SpotifyExportLibrary {
       : int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
-// Reads Spotify Account Data locally; it does not call Spotify's restricted Web API.
+// Reads Spotify Account Data locally; it never calls Spotify's restricted Web API.
 class SpotifyExportImportService {
   SpotifyExportImportService._();
 
