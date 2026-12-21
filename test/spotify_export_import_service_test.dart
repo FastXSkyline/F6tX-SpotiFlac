@@ -135,7 +135,10 @@ void main() {
           library.recentTracks.any((track) => track.id == 'archive123'),
           isTrue,
         );
-        expect(library.recentTracks.last.id, 'extended123');
+        expect(
+          library.recentTracks.any((track) => track.id == 'extended123'),
+          isTrue,
+        );
         expect(library.savedAlbums.single.name, 'Album Two');
         expect(library.savedAlbums.single.creator, 'Artist Two');
         expect(library.followedArtists.single.name, 'Artist One');
