@@ -5,7 +5,7 @@ on:
     branches:
       - feat/vitrine-inspired-ios-experience
     paths:
-      - '.github/workflows/ios-ipa.yml'
+      - '.github/workflows/**'
       - 'lib/**'
       - 'assets/**'
       - 'ios/**'
