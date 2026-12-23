@@ -56,14 +56,27 @@ class _SpotifyLiveAccountPanelState
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await PlatformBridge.spotifyAccountLogout();
-      await _storage.delete(key: spotifyAccountSessionKey);
+      Object? logoutError;
+      try {
+        await PlatformBridge.spotifyAccountLogout();
+      } catch (error) {
+        logoutError = error;
+      }
+      try {
+        await _storage.delete(key: spotifyAccountSessionKey);
+      } catch (error) {
+        logoutError ??= error;
+      }
+
       ref.invalidate(spotifyLiveAccountProvider);
       ref.invalidate(spotifyLivePlaylistsProvider);
       ref.invalidate(spotifyLiveLikedSongsProvider);
+      if (logoutError != null) {
+        throw StateError('Spotify session cleanup failed: $logoutError');
+      }
       _message('Spotify account disconnected.');
     } catch (error) {
-      _message('Could not disconnect Spotify: $error');
+      _message('Could not fully disconnect Spotify: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
