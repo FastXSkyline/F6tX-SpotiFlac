@@ -9,7 +9,7 @@
 
 use hmac::{Hmac, Mac};
 use regex::Regex;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha1::Sha1;
 use spotiflac_network::{HttpRequest, NetworkService, NetworkSession};
 use std::collections::BTreeMap;
@@ -25,10 +25,8 @@ const SPOTIFY_GRAPHQL: &str = "https://api-partner.spotify.com/pathfinder/v2/que
 // are isolated here so a protocol update has one small, testable touchpoint.
 const HASH_LIBRARY_TRACKS: &str =
     "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240";
-const HASH_LIBRARY_V3: &str =
-    "2de10199b2441d6e4ae875f27d2db361020c399fb10b03951120223fbed10b08";
-const HASH_PLAYLIST: &str =
-    "63df14979e27306db09b9f71c4c1a792440026e64c39ebc6381df43d46342807";
+const HASH_LIBRARY_V3: &str = "2de10199b2441d6e4ae875f27d2db361020c399fb10b03951120223fbed10b08";
+const HASH_PLAYLIST: &str = "63df14979e27306db09b9f71c4c1a792440026e64c39ebc6381df43d46342807";
 
 #[derive(Clone)]
 struct AccountSession {
@@ -94,11 +92,7 @@ impl SpotifyAccountClient {
         Ok(response_text)
     }
 
-    fn get_json(
-        &self,
-        url: &str,
-        headers: BTreeMap<String, String>,
-    ) -> Result<Value, String> {
+    fn get_json(&self, url: &str, headers: BTreeMap<String, String>) -> Result<Value, String> {
         let raw = self.request("GET", url, headers, None)?;
         serde_json::from_str(&raw)
             .map_err(|error| format!("Spotify returned invalid JSON: {error}"))
@@ -114,11 +108,19 @@ impl SpotifyAccountClient {
         let value: Value = serde_json::from_str(&raw)
             .map_err(|error| format!("Spotify returned invalid JSON: {error}"))?;
         if let Some(errors) = value.get("errors").and_then(Value::as_array) {
-            if let Some(message) = errors.first().and_then(|error| error.get("message")).and_then(Value::as_str) {
+            if let Some(message) = errors
+                .first()
+                .and_then(|error| error.get("message"))
+                .and_then(Value::as_str)
+            {
                 return Err(format!("Spotify account request failed: {message}"));
             }
         }
-        if let Some(message) = value.get("error").and_then(|error| error.get("message")).and_then(Value::as_str) {
+        if let Some(message) = value
+            .get("error")
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+        {
             return Err(format!("Spotify account request failed: {message}"));
         }
         Ok(value)
@@ -155,10 +157,16 @@ impl SpotifyAccountClient {
         for pattern in patterns {
             let regex = Regex::new(pattern).map_err(|error| error.to_string())?;
             for capture in regex.captures_iter(bundle) {
-                let Some(version) = capture.get(2).and_then(|value| value.as_str().parse::<u32>().ok()) else {
+                let Some(version) = capture
+                    .get(2)
+                    .and_then(|value| value.as_str().parse::<u32>().ok())
+                else {
                     continue;
                 };
-                if best.as_ref().is_some_and(|(current, _)| *current >= version) {
+                if best
+                    .as_ref()
+                    .is_some_and(|(current, _)| *current >= version)
+                {
                     continue;
                 }
                 let literal = js_unescape(capture.get(1).map_or("", |value| value.as_str()));
@@ -179,22 +187,23 @@ impl SpotifyAccountClient {
     }
 
     fn server_time_seconds(&self) -> u64 {
-        self.get_json(
-            &format!("{SPOTIFY_HOME}/api/server-time"),
-            BTreeMap::new(),
-        )
-        .ok()
-        .and_then(|value| {
-            value
-                .get("serverTime")
-                .or_else(|| value.get("server_time"))
-                .and_then(Value::as_u64)
-        })
-        .unwrap_or_else(now_seconds)
+        self.get_json(&format!("{SPOTIFY_HOME}/api/server-time"), BTreeMap::new())
+            .ok()
+            .and_then(|value| {
+                value
+                    .get("serverTime")
+                    .or_else(|| value.get("server_time"))
+                    .and_then(Value::as_u64)
+            })
+            .unwrap_or_else(now_seconds)
     }
 
     fn request_web_player_token(&self, sp_dc: &str) -> Result<(String, u64), String> {
-        if sp_dc.trim().is_empty() || sp_dc.chars().any(|character| matches!(character, '\r' | '\n' | ';')) {
+        if sp_dc.trim().is_empty()
+            || sp_dc
+                .chars()
+                .any(|character| matches!(character, '\r' | '\n' | ';'))
+        {
             return Err("Spotify login did not return a valid session cookie.".to_owned());
         }
         let (_, bundle) = self.web_player_bundle()?;
@@ -216,7 +225,9 @@ impl SpotifyAccountClient {
             .get("accessToken")
             .and_then(Value::as_str)
             .filter(|token| token.len() > 50)
-            .ok_or_else(|| "Spotify did not issue an account access token. Sign in again.".to_owned())?;
+            .ok_or_else(|| {
+                "Spotify did not issue an account access token. Sign in again.".to_owned()
+            })?;
         let expires_at_ms = value
             .get("accessTokenExpirationTimestampMs")
             .and_then(Value::as_u64)
@@ -233,7 +244,10 @@ impl SpotifyAccountClient {
     fn login(&self, sp_dc: &str) -> Result<Value, String> {
         let (access_token, expires_at_ms) = self.request_web_player_token(sp_dc)?;
         let account = self.fetch_profile(&access_token)?;
-        *self.session.lock().map_err(|_| "Spotify session lock is unavailable".to_owned())? =
+        *self
+            .session
+            .lock()
+            .map_err(|_| "Spotify session lock is unavailable".to_owned())? =
             Some(AccountSession {
                 sp_dc: sp_dc.trim().to_owned(),
                 access_token,
@@ -275,7 +289,10 @@ impl SpotifyAccountClient {
             return Ok(stored.access_token);
         }
         let (access_token, expires_at_ms) = self.request_web_player_token(&stored.sp_dc)?;
-        *self.session.lock().map_err(|_| "Spotify session lock is unavailable".to_owned())? =
+        *self
+            .session
+            .lock()
+            .map_err(|_| "Spotify session lock is unavailable".to_owned())? =
             Some(AccountSession {
                 sp_dc: stored.sp_dc,
                 access_token: access_token.clone(),
@@ -284,12 +301,7 @@ impl SpotifyAccountClient {
         Ok(access_token)
     }
 
-    fn graphql(
-        &self,
-        operation: &str,
-        hash: &str,
-        variables: Value,
-    ) -> Result<Value, String> {
+    fn graphql(&self, operation: &str, hash: &str, variables: Value) -> Result<Value, String> {
         let token = self.access_token()?;
         self.post_json(
             SPOTIFY_GRAPHQL,
@@ -358,10 +370,7 @@ impl SpotifyAccountClient {
         let library = &response["data"]["me"]["libraryV3"];
         let total = library["totalCount"].as_u64().unwrap_or(0);
         let items = library["items"].as_array().cloned().unwrap_or_default();
-        let playlists = items
-            .iter()
-            .filter_map(map_playlist)
-            .collect::<Vec<_>>();
+        let playlists = items.iter().filter_map(map_playlist).collect::<Vec<_>>();
         Ok(page_payload(playlists, total, offset, limit))
     }
 
@@ -383,7 +392,10 @@ impl SpotifyAccountClient {
             return Err("Spotify playlist was not found or is not accessible.".to_owned());
         }
         let total = playlist["content"]["totalCount"].as_u64().unwrap_or(0);
-        let items = playlist["content"]["items"].as_array().cloned().unwrap_or_default();
+        let items = playlist["content"]["items"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
         let tracks = items
             .iter()
             .filter_map(|item| {
@@ -434,9 +446,18 @@ fn normalize_playlist_id(input: &str) -> Result<String, String> {
     let input = input.trim();
     let path = input
         .strip_prefix("spotify:playlist:")
-        .or_else(|| input.split("/playlist/").nth(1).map(|tail| tail.split(['?', '#', '/']).next().unwrap_or("")))
+        .or_else(|| {
+            input
+                .split("/playlist/")
+                .nth(1)
+                .map(|tail| tail.split(['?', '#', '/']).next().unwrap_or(""))
+        })
         .unwrap_or(input);
-    if path.is_empty() || !path.chars().all(|character| character.is_ascii_alphanumeric()) {
+    if path.is_empty()
+        || !path
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric())
+    {
         return Err("Invalid Spotify playlist ID or link.".to_owned());
     }
     Ok(path.to_owned())
@@ -457,15 +478,24 @@ fn map_playlist(item: &Value) -> Option<Value> {
         .and_then(Value::as_str)
         .unwrap_or_default();
     let id = uri.rsplit(':').next().filter(|value| !value.is_empty())?;
-    let name = data.get("name").and_then(Value::as_str).unwrap_or("Playlist");
-    let images = data.get("images").and_then(|images| images.get("items"))
-        .and_then(Value::as_array).cloned().unwrap_or_default();
-    let image_url = images.first()
+    let name = data
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("Playlist");
+    let images = data
+        .get("images")
+        .and_then(|images| images.get("items"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let image_url = images
+        .first()
         .and_then(|image| image.get("sources"))
         .and_then(Value::as_array)
         .and_then(|sources| sources.first())
         .and_then(|source| source.get("url"))
-        .and_then(Value::as_str).unwrap_or_default();
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let owner = data
         .get("ownerV2")
         .and_then(|owner| owner.get("data"))
@@ -499,47 +529,88 @@ fn map_track(input: &Value) -> Option<Value> {
         input
     };
     let uri = track.get("uri").and_then(Value::as_str).unwrap_or_default();
-    let id = track.get("id").and_then(Value::as_str)
+    let id = track
+        .get("id")
+        .and_then(Value::as_str)
         .or_else(|| uri.rsplit(':').next())
         .filter(|value| !value.is_empty())?;
-    let name = track.get("name").and_then(Value::as_str).unwrap_or_default();
-    if name.is_empty() { return None; }
+    let name = track
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if name.is_empty() {
+        return None;
+    }
 
-    let artist_items = track.get("artists")
+    let artist_items = track
+        .get("artists")
         .and_then(|artists| artists.get("items"))
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
     let artists = if !artist_items.is_empty() {
-        artist_items.iter().filter_map(|artist| {
-            artist.get("profile").and_then(|profile| profile.get("name"))
-                .and_then(Value::as_str)
-                .or_else(|| artist.get("name").and_then(Value::as_str))
-        }).collect::<Vec<_>>().join(", ")
+        artist_items
+            .iter()
+            .filter_map(|artist| {
+                artist
+                    .get("profile")
+                    .and_then(|profile| profile.get("name"))
+                    .and_then(Value::as_str)
+                    .or_else(|| artist.get("name").and_then(Value::as_str))
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
     } else {
-        track.get("artists").and_then(Value::as_array)
-            .map(|items| items.iter().filter_map(|artist| artist.get("name").and_then(Value::as_str)).collect::<Vec<_>>().join(", "))
+        track
+            .get("artists")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|artist| artist.get("name").and_then(Value::as_str))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
             .unwrap_or_default()
     };
 
-    let album = track.get("albumOfTrack").or_else(|| track.get("album")).unwrap_or(&Value::Null);
-    let album_name = album.get("name").and_then(Value::as_str).unwrap_or_default();
+    let album = track
+        .get("albumOfTrack")
+        .or_else(|| track.get("album"))
+        .unwrap_or(&Value::Null);
+    let album_name = album
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let album_uri = album.get("uri").and_then(Value::as_str).unwrap_or_default();
     let album_id = album_uri.rsplit(':').next().unwrap_or_default();
-    let cover_url = album.get("coverArt")
+    let cover_url = album
+        .get("coverArt")
         .and_then(|cover| cover.get("sources"))
         .and_then(Value::as_array)
         .and_then(|sources| sources.first())
         .and_then(|source| source.get("url"))
         .and_then(Value::as_str)
-        .or_else(|| album.get("images").and_then(Value::as_array).and_then(|images| images.first()).and_then(|image| image.get("url")).and_then(Value::as_str))
+        .or_else(|| {
+            album
+                .get("images")
+                .and_then(Value::as_array)
+                .and_then(|images| images.first())
+                .and_then(|image| image.get("url"))
+                .and_then(Value::as_str)
+        })
         .unwrap_or_default();
-    let duration = track.get("trackDuration")
+    let duration = track
+        .get("trackDuration")
         .and_then(|duration| duration.get("totalMilliseconds"))
         .and_then(Value::as_u64)
         .or_else(|| track.get("duration_ms").and_then(Value::as_u64))
         .unwrap_or(0);
-    let artists = if artists.is_empty() { "Unknown artist".to_owned() } else { artists };
+    let artists = if artists.is_empty() {
+        "Unknown artist".to_owned()
+    } else {
+        artists
+    };
 
     Some(json!({
         "id": id,
@@ -574,13 +645,15 @@ fn js_unescape(input: &str) -> String {
             Some('0') => output.push('\0'),
             Some('x') => {
                 let hex = chars.by_ref().take(2).collect::<String>();
-                if let Some(character) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                if let Some(character) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
+                {
                     output.push(character);
                 }
             }
             Some('u') => {
                 let hex = chars.by_ref().take(4).collect::<String>();
-                if let Some(character) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                if let Some(character) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
+                {
                     output.push(character);
                 }
             }
@@ -614,7 +687,10 @@ fn base32_decode(input: &str) -> Result<Vec<u8>, String> {
     let mut output = Vec::new();
     let mut buffer = 0u32;
     let mut bits = 0u8;
-    for character in input.chars().filter(|character| !matches!(character, '=' | ' ')) {
+    for character in input
+        .chars()
+        .filter(|character| !matches!(character, '=' | ' '))
+    {
         let value = match character.to_ascii_uppercase() {
             'A'..='Z' => character.to_ascii_uppercase() as u8 - b'A',
             '2'..='7' => character as u8 - b'2' + 26,
@@ -724,8 +800,14 @@ mod tests {
 
     #[test]
     fn playlist_ids_accept_links_and_spotify_uris() {
-        assert_eq!(normalize_playlist_id("spotify:playlist:abc123").unwrap(), "abc123");
-        assert_eq!(normalize_playlist_id("https://open.spotify.com/playlist/abc123?si=x").unwrap(), "abc123");
+        assert_eq!(
+            normalize_playlist_id("spotify:playlist:abc123").unwrap(),
+            "abc123"
+        );
+        assert_eq!(
+            normalize_playlist_id("https://open.spotify.com/playlist/abc123?si=x").unwrap(),
+            "abc123"
+        );
         assert!(normalize_playlist_id("https://example.com/track/a").is_err());
     }
 

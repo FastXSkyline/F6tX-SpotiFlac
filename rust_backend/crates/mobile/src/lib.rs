@@ -48,9 +48,9 @@ pub use manager::{ExtensionManager, ExtensionManagerError};
 pub use progress::{DownloadProgressSubscription, DownloadState};
 pub use repository::ExtensionRepository;
 pub use spotify_account::{
-    spotify_account_login, spotify_account_restore, spotify_account_logout,
-    spotify_account_me, spotify_account_liked_tracks, spotify_account_playlists,
-    spotify_account_playlist_tracks,
+    spotify_account_liked_tracks, spotify_account_login, spotify_account_logout,
+    spotify_account_me, spotify_account_playlist_tracks, spotify_account_playlists,
+    spotify_account_restore,
 };
 pub use tags::read_file_metadata;
 

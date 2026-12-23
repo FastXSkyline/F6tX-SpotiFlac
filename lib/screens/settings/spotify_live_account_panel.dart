@@ -113,7 +113,9 @@ class _SpotifyLiveAccountPanelState
     }
 
     if (!mounted) return;
-    _message('Added "' + name + '" with ' + tracks.length.toString() + ' tracks.');
+    _message(
+      'Added "' + name + '" with ' + tracks.length.toString() + ' tracks.',
+    );
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => LibraryTracksFolderScreen(
@@ -128,17 +130,14 @@ class _SpotifyLiveAccountPanelState
     if (response['success'] == true) return;
     final error = response['error']?.toString().trim();
     throw StateError(
-      error == null || error.isEmpty
-          ? 'Spotify could not $operation.'
-          : error,
+      error == null || error.isEmpty ? 'Spotify could not $operation.' : error,
     );
   }
 
   void _message(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -187,9 +186,8 @@ class _SpotifyLiveAccountPanelState
                   const SizedBox(height: 8),
                   Text(
                     'Sign in on Spotify to show your liked songs and playlists. Premium is not required. SpotiFLAC will still use its own providers for audio playback and downloads.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
@@ -363,9 +361,8 @@ class _SpotifyLiveAccountPanelState
                 const SizedBox(height: 8),
                 Text(
                   'Imported collections are local snapshots. Reconnect to refresh account data; imported tracks can then be played and downloaded with SpotiFLAC’s existing system.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
                 ),
               ],
             );

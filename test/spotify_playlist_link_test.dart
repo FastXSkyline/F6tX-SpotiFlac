@@ -23,7 +23,10 @@ void main() {
     });
 
     test('rejects Spotify short links that the URL handler cannot resolve', () {
-      expect(SpotifyPlaylistLink.normalize('https://spotify.link/AbCdEf123'), isNull);
+      expect(
+        SpotifyPlaylistLink.normalize('https://spotify.link/AbCdEf123'),
+        isNull,
+      );
     });
 
     test('rejects track, album, non-Spotify, and malformed links', () {

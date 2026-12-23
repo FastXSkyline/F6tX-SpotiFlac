@@ -75,10 +75,7 @@ class SpotifyLivePlaylist {
 }
 
 class SpotifyLiveLikedSongs {
-  const SpotifyLiveLikedSongs({
-    required this.tracks,
-    required this.total,
-  });
+  const SpotifyLiveLikedSongs({required this.tracks, required this.total});
 
   final List<Track> tracks;
   final int total;
@@ -88,9 +85,7 @@ void _requireSpotifySuccess(Map<String, dynamic> response, String operation) {
   if (response['success'] == true) return;
   final error = response['error']?.toString().trim();
   throw StateError(
-    error == null || error.isEmpty
-        ? 'Spotify $operation failed.'
-        : error,
+    error == null || error.isEmpty ? 'Spotify $operation failed.' : error,
   );
 }
 
@@ -126,7 +121,8 @@ Future<List<Track>> _fetchAllSpotifyTrackPages({
     final data = _spotifyData(response);
     tracks.addAll(_tracksFromPage(data));
     if (data['has_more'] != true) break;
-    final nextOffset = (data['next_offset'] as num?)?.toInt() ?? offset + pageSize;
+    final nextOffset =
+        (data['next_offset'] as num?)?.toInt() ?? offset + pageSize;
     if (nextOffset <= offset) break;
     offset = nextOffset;
   }
@@ -222,10 +218,8 @@ final spotifyLiveLikedSongsProvider =
 
 Future<List<Track>> fetchAllSpotifyLiveLikedTracks() {
   return _fetchAllSpotifyTrackPages(
-    fetchPage: (offset) => PlatformBridge.spotifyAccountLikedTracks(
-      limit: 50,
-      offset: offset,
-    ),
+    fetchPage: (offset) =>
+        PlatformBridge.spotifyAccountLikedTracks(limit: 50, offset: offset),
   );
 }
 
