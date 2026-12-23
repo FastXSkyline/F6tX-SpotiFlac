@@ -255,6 +255,18 @@ class _SpotifyLiveAccountPanelState
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Refresh Spotify library',
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              ref.invalidate(spotifyLiveAccountProvider);
+                              ref.invalidate(spotifyLivePlaylistsProvider);
+                              ref.invalidate(spotifyLiveLikedSongsProvider);
+                              _message('Refreshing Spotify library.');
+                            },
+                      icon: const Icon(Icons.refresh),
+                    ),
+                    IconButton(
                       tooltip: 'Disconnect Spotify',
                       onPressed: _busy ? null : _disconnect,
                       icon: const Icon(Icons.logout),
@@ -378,7 +390,7 @@ class _SpotifyLiveAccountPanelState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Imported collections are local snapshots. Reconnect to refresh account data; imported tracks can then be played and downloaded with SpotiFLAC’s existing system.',
+                  'Imported collections are local snapshots. Refresh the account to check for playlist changes; imported tracks can then be played and downloaded with SpotiFLAC’s existing system.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
