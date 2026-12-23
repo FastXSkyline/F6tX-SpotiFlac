@@ -1,0 +1,41 @@
+name: Format Spotify Account Panel
+
+on:
+  push:
+    branches:
+      - feat/vitrine-inspired-ios-experience
+    paths:
+      - .github/workflows/format-current-branch.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup pinned Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+      - name: Prepare patched Flutter SDK
+        run: dart scripts/prepare_flutter_sdk.dart
+      - name: Get Flutter dependencies
+        run: flutter pub get
+      - name: Format Spotify account panel
+        run: dart format lib/screens/settings/spotify_live_account_panel.dart
+      - name: Commit formatter output
+        run: |
+          git add lib/screens/settings/spotify_live_account_panel.dart
+          if git diff --cached --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Format Spotify live account panel"
+          git push
