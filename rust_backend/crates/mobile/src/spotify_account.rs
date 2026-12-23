@@ -109,14 +109,13 @@ impl SpotifyAccountClient {
         let raw = self.request("POST", url, headers, Some(body.to_string()))?;
         let value: Value = serde_json::from_str(&raw)
             .map_err(|error| format!("Spotify returned invalid JSON: {error}"))?;
-        if let Some(errors) = value.get("errors").and_then(Value::as_array) {
-            if let Some(message) = errors
+        if let Some(errors) = value.get("errors").and_then(Value::as_array)
+            && let Some(message) = errors
                 .first()
                 .and_then(|error| error.get("message"))
                 .and_then(Value::as_str)
-            {
-                return Err(format!("Spotify account request failed: {message}"));
-            }
+        {
+            return Err(format!("Spotify account request failed: {message}"));
         }
         if let Some(message) = value
             .get("error")
@@ -371,14 +370,14 @@ impl SpotifyAccountClient {
                 continue;
             };
             let chunk_url = format!("{cdn_base}/{chunk_name}.{chunk_hash}.js");
-            if let Ok(chunk) = self.request("GET", &chunk_url, BTreeMap::new(), None) {
-                if let Some(hash) = Self::parse_operation_hash(&chunk, "fetchPlaylist") {
-                    self.gql_hashes
-                        .lock()
-                        .map_err(|_| "Spotify query hash cache is unavailable".to_owned())?
-                        .insert("fetchPlaylist".to_owned(), hash.clone());
-                    return Ok(hash);
-                }
+            if let Ok(chunk) = self.request("GET", &chunk_url, BTreeMap::new(), None)
+                && let Some(hash) = Self::parse_operation_hash(&chunk, "fetchPlaylist")
+            {
+                self.gql_hashes
+                    .lock()
+                    .map_err(|_| "Spotify query hash cache is unavailable".to_owned())?
+                    .insert("fetchPlaylist".to_owned(), hash.clone());
+                return Ok(hash);
             }
         }
 
@@ -386,15 +385,15 @@ impl SpotifyAccountClient {
     }
 
     fn resolve_graphql_hash(&self, operation: &str, fallback: &str) -> String {
-        if let Ok(cache) = self.gql_hashes.lock() {
-            if let Some(hash) = cache.get(operation) {
-                return hash.clone();
-            }
+        if let Ok(cache) = self.gql_hashes.lock()
+            && let Some(hash) = cache.get(operation)
+        {
+            return hash.clone();
         }
-        if operation == "fetchPlaylist" {
-            if let Ok(hash) = self.fetch_playlist_query_hash() {
-                return hash;
-            }
+        if operation == "fetchPlaylist"
+            && let Ok(hash) = self.fetch_playlist_query_hash()
+        {
+            return hash;
         }
         fallback.to_owned()
     }
@@ -838,10 +837,10 @@ pub fn spotify_account_restore(sp_dc: String) -> String {
 
 #[uniffi::export]
 pub fn spotify_account_logout() {
-    if let Ok(client) = client() {
-        if let Ok(mut session) = client.session.lock() {
-            *session = None;
-        }
+    if let Ok(client) = client()
+        && let Ok(mut session) = client.session.lock()
+    {
+        *session = None;
     }
 }
 
