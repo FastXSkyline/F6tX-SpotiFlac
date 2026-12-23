@@ -7,7 +7,7 @@
 //! Spotify's browser-facing account endpoints are not a stable public API.
 //! They may change without notice; the UI must report those failures clearly.
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use regex::Regex;
 use serde_json::{Value, json};
 use sha1::Sha1;
@@ -891,7 +891,7 @@ mod tests {
     #[test]
     fn totp_secret_uses_the_current_web_player_obfuscation() {
         let bundle = r#"ej=[{secret:'Ab9_x"z',version:7},{secret:"old!",version:3}]"#;
-        let client = client();
+        let client = client().unwrap();
         let (version, secret) = client.fetch_totp_secret(bundle).unwrap();
         assert_eq!(version, 7);
         assert_eq!(base32_encode(&secret), "G4ZDCMBUGUYDQMZRGE3TINBRGE3Q");
