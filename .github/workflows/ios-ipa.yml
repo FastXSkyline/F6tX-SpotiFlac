@@ -45,6 +45,8 @@ jobs:
       contents: read
     env:
       SPOTIFLAC_DISCORD_SDK: "0"
+      FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
+      FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
       SPOTIFLAC_DISTRIBUTION_REPO: ${{ vars.DISTRIBUTION_REPO || 'spotiflac-app/spotiflac-releases' }}
 
     steps:
@@ -145,7 +147,10 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -showBuildSettings \
-            BUILD_DIR="$PWD/build/ios" 2>&1 | tee "$RUNNER_TEMP/xcode-build-settings.log"
+            BUILD_DIR="$PWD/build/ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/xcode-build-settings.log" 2>&1 || { cat "$RUNNER_TEMP/xcode-build-settings.log"; exit 1; }
+          grep -E 'TARGET_BUILD_DIR =|PRODUCT_BUNDLE_IDENTIFIER =|CODE_SIGNING_ALLOWED =' "$RUNNER_TEMP/xcode-build-settings.log" | head -n 12
 
       - name: Configure Flutter iOS release
         run: |
