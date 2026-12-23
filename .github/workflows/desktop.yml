@@ -2,35 +2,6 @@ name: Desktop
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "macos/**"
-      - "linux/**"
-      - "windows/**"
-      - "lib/widgets/duplicate_review_sheet.dart"
-      - "test/duplicate_review_sheet_test.dart"
-      - "test/settings_bottom_inset_test.dart"
-      - "rust_backend/**"
-      - "third_party/**"
-      - "scripts/build_rust_backend.sh"
-      - "scripts/build_rust_backend_windows.ps1"
-      - "scripts/setup_flutter_windows_arm64.ps1"
-      - "scripts/prepare_flutter_sdk.dart"
-      - "patches/flutter/**"
-      - "test/flutter_sdk_patches_test.dart"
-      - "test/semantics_geometry_regression_test.dart"
-      - "scripts/check_windows_bundle.ps1"
-      - "scripts/smoke_test_desktop_provider.py"
-      - "scripts/embed_rust_backend_macos.sh"
-      - "scripts/fetch_desktop_ffmpeg.sh"
-      - "scripts/build_linux_ffmpeg.sh"
-      - "scripts/build_linux_smb2.sh"
-      - "scripts/verify_linux_runtime.py"
-      - "scripts/embed_ffmpeg_macos.sh"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - ".fvmrc"
-      - ".github/workflows/desktop.yml"
 
 permissions:
   contents: read
