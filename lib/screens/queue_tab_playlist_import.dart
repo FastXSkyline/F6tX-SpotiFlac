@@ -47,7 +47,8 @@ extension _QueueTabSpotifyPlaylistImport on _QueueTabState {
               final link = SpotifyPlaylistLink.normalize(controller.text);
               if (link == null) {
                 setDialogState(() {
-                  errorMessage = 'Enter a Spotify playlist link, not a track or album link.';
+                  errorMessage =
+                      'Enter a Spotify playlist link, not a track or album link.';
                 });
                 return;
               }
