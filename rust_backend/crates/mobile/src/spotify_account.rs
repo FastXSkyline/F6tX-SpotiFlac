@@ -303,12 +303,15 @@ impl SpotifyAccountClient {
         Ok(access_token)
     }
 
-
     fn parse_operation_hash(source: &str, operation: &str) -> Option<String> {
         let pattern = Regex::new(r#""([^"]+)","(?:query|mutation)","([a-f0-9]{64})""#).ok()?;
         pattern
             .captures_iter(source)
-            .find(|capture| capture.get(1).is_some_and(|name| name.as_str() == operation))
+            .find(|capture| {
+                capture
+                    .get(1)
+                    .is_some_and(|name| name.as_str() == operation)
+            })
             .and_then(|capture| capture.get(2))
             .map(|capture| capture.as_str().to_owned())
     }
@@ -346,9 +349,8 @@ impl SpotifyAccountClient {
             return Ok(hash);
         }
 
-        let dictionary_pattern =
-            Regex::new(r#"\{(\d+:"[^"]+"(?:,\d+:"[^"]+")*)}"#)
-                .map_err(|error| error.to_string())?;
+        let dictionary_pattern = Regex::new(r#"\{(\d+:"[^"]+"(?:,\d+:"[^"]+")*)}"#)
+            .map_err(|error| error.to_string())?;
         let dictionaries = dictionary_pattern
             .captures_iter(&bundle)
             .filter_map(|capture| capture.get(1).map(|value| value.as_str().to_owned()))
