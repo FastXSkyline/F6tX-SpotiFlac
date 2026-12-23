@@ -2,6 +2,7 @@ import AuthenticationServices
 import Flutter
 import UIKit
 import UniformTypeIdentifiers
+import WebKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -47,6 +48,7 @@ import UniformTypeIdentifiers
     /// Strong reference to the in-flight ASWebAuthenticationSession; the
     /// session is deallocated (and its sheet dismissed) without it.
     private var activeWebAuthSession: ASWebAuthenticationSession?
+    private var spotifyAccountLoginController: SpotifyAccountLoginViewController?
 
     override func application(
         _ application: UIApplication,
@@ -262,7 +264,7 @@ import UniformTypeIdentifiers
     }
 
     private func handleMethodCall(call: FlutterMethodCall, result: @escaping FlutterResult) {
-        let osMethods: Set<String> = ["getBackendImplementations", "startWebAuthSession", "beginBackgroundDownloadTask", "endBackgroundDownloadTask",
+        let osMethods: Set<String> = ["getBackendImplementations", "startWebAuthSession", "openSpotifyLogin", "beginBackgroundDownloadTask", "endBackgroundDownloadTask",
             "startBackgroundWork", "updateBackgroundWork", "stopBackgroundWork",
             "pickIosDirectory", "startAccessingIosBookmark", "stopAccessingIosBookmark", "downloadCoverToFile", "releaseMemory", "releaseMemoryUnderPressure",
             "setLibraryCoverCacheDir", "scanLibraryFolderToNDJSONFile", "scanLibraryFolderIncremental",
@@ -333,6 +335,9 @@ import UniformTypeIdentifiers
             return
         case "pickIosDirectory":
             pickIosDirectory(result: result)
+            return
+        case "openSpotifyLogin":
+            presentSpotifyAccountLogin(result: result)
             return
         case "startWebAuthSession":
             let args = call.arguments as? [String: Any] ?? [:]
@@ -474,6 +479,29 @@ import UniformTypeIdentifiers
         if task != .invalid {
             UIApplication.shared.endBackgroundTask(task)
         }
+    }
+
+    private func presentSpotifyAccountLogin(result: @escaping FlutterResult) {
+        guard let root = activeWindow?.rootViewController else {
+            result(FlutterError(code: "LOGIN_UNAVAILABLE", message: "The app window is not available.", details: nil))
+            return
+        }
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            presenter = presented
+        }
+
+        let controller = SpotifyAccountLoginViewController()
+        spotifyAccountLoginController = controller
+        controller.onLogin = { [weak self] cookie in
+            self?.spotifyAccountLoginController = nil
+            result(cookie)
+        }
+        controller.onCancel = { [weak self] in
+            self?.spotifyAccountLoginController = nil
+            result(nil)
+        }
+        presenter.present(controller, animated: true)
     }
 
     private func invokeOsMethod(call: FlutterMethodCall) throws -> Any? {
@@ -859,5 +887,142 @@ class SceneDelegate: FlutterSceneDelegate {
     override func sceneWillEnterForeground(_ scene: UIScene) {
         super.sceneWillEnterForeground(scene)
         appDelegate?.willEnterForeground()
+    }
+}
+
+
+/// Spotify's sign-in page is shown in a fresh, non-persistent browser store.
+/// Only the account session cookie is returned to Flutter for Keychain storage.
+private final class SpotifyAccountLoginViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+    var onLogin: ((String) -> Void)?
+    var onCancel: (() -> Void)?
+
+    private var webView: WKWebView!
+    private var pollTimer: Timer?
+    private var statusLabel: UILabel!
+    private var didFinish = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        configureBrowser()
+        configureHeader()
+
+        guard let url = URL(string: "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F") else {
+            statusLabel.text = "Spotify login URL is invalid."
+            return
+        }
+        webView.load(URLRequest(url: url))
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            self?.readSessionCookie()
+        }
+    }
+
+    private func configureBrowser() {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(webView)
+    }
+
+    private func configureHeader() {
+        let header = UIView()
+        header.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(header)
+
+        let title = UILabel()
+        title.text = "Connect Spotify"
+        title.font = .preferredFont(forTextStyle: .headline)
+        title.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(title)
+
+        let cancel = UIButton(type: .system)
+        cancel.setTitle("Cancel", for: .normal)
+        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        cancel.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(cancel)
+
+        statusLabel = UILabel()
+        statusLabel.text = "Sign in to Spotify. SpotiFLAC will only read your library."
+        statusLabel.font = .preferredFont(forTextStyle: .footnote)
+        statusLabel.textColor = .secondaryLabel
+        statusLabel.numberOfLines = 2
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(statusLabel)
+
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 88),
+            title.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 18),
+            title.topAnchor.constraint(equalTo: header.topAnchor, constant: 8),
+            cancel.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -14),
+            cancel.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            statusLabel.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            statusLabel.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -18),
+            statusLabel.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 4),
+            webView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    private func readSessionCookie() {
+        guard !didFinish else { return }
+        webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
+            guard let self, !self.didFinish,
+                  let cookie = cookies.first(where: {
+                      $0.name == "sp_dc" &&
+                      !$0.value.isEmpty &&
+                      $0.domain.lowercased().contains("spotify.com")
+                  }) else {
+                return
+            }
+            DispatchQueue.main.async {
+                self.finish(cookie: cookie.value)
+            }
+        }
+    }
+
+    private func finish(cookie: String) {
+        guard !didFinish else { return }
+        didFinish = true
+        pollTimer?.invalidate()
+        pollTimer = nil
+        webView.stopLoading()
+        dismiss(animated: true) { [onLogin] in
+            onLogin?(cookie)
+        }
+    }
+
+    @objc private func cancelTapped() {
+        guard !didFinish else { return }
+        didFinish = true
+        pollTimer?.invalidate()
+        pollTimer = nil
+        webView.stopLoading()
+        dismiss(animated: true) { [onCancel] in
+            onCancel?()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        statusLabel.text = "Spotify login could not load. Check your connection and retry."
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil {
+            webView.load(navigationAction.request)
+        }
+        return nil
+    }
+
+    deinit {
+        pollTimer?.invalidate()
     }
 }

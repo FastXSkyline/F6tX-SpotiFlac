@@ -85,11 +85,7 @@ impl SpotifyAccountClient {
 
         let response_text = String::from_utf8_lossy(&response.body).into_owned();
         if !(200..300).contains(&response.status) {
-            let detail = if response_text.len() > 500 {
-                format!("{}…", &response_text[..response_text.floor_char_boundary(500)])
-            } else {
-                response_text
-            };
+            let detail = response_text.chars().take(500).collect::<String>();
             return Err(format!(
                 "Spotify returned HTTP {} {}",
                 response.status, detail
@@ -198,7 +194,7 @@ impl SpotifyAccountClient {
     }
 
     fn request_web_player_token(&self, sp_dc: &str) -> Result<(String, u64), String> {
-        if sp_dc.trim().is_empty() || sp_dc.contains(['\r', '\n', ';']) {
+        if sp_dc.trim().is_empty() || sp_dc.chars().any(|character| matches!(character, '\r' | '\n' | ';')) {
             return Err("Spotify login did not return a valid session cookie.".to_owned());
         }
         let (_, bundle) = self.web_player_bundle()?;
