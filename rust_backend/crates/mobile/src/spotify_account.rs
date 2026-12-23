@@ -898,6 +898,35 @@ mod tests {
     }
 
     #[test]
+    fn playlist_query_hash_parser_extracts_the_persisted_query() {
+        let hash = "a".repeat(64);
+        let source = format!(
+            r#""searchTracks","query","{}" "fetchPlaylist","query","{}""#,
+            "b".repeat(64),
+            hash
+        );
+
+        assert_eq!(
+            SpotifyAccountClient::parse_operation_hash(&source, "fetchPlaylist"),
+            Some(hash)
+        );
+        assert_eq!(
+            SpotifyAccountClient::parse_operation_hash(&source, "missingOperation"),
+            None
+        );
+    }
+
+    #[test]
+    fn playlist_chunk_maps_pair_names_with_hashes_by_numeric_key() {
+        let hashes = SpotifyAccountClient::parse_chunk_map(r#"{7:"hash7",12:"hash12"}"#);
+        let names = SpotifyAccountClient::parse_chunk_map(r#"{12:"library",7:"playlist"}"#);
+
+        assert_eq!(hashes.get("7").map(String::as_str), Some("hash7"));
+        assert_eq!(names.get("7").map(String::as_str), Some("playlist"));
+        assert_eq!(names.get("12").map(String::as_str), Some("library"));
+    }
+
+    #[test]
     fn playlist_ids_accept_links_and_spotify_uris() {
         assert_eq!(
             normalize_playlist_id("spotify:playlist:abc123").unwrap(),
