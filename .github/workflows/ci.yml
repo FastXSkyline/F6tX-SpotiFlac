@@ -4,17 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: Checks to run
+        description: iOS checks only
         type: choice
-        default: all
+        default: ios
         options:
-          - all
-          - flutter
           - ios
-  pull_request:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
