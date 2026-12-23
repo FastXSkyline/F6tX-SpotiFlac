@@ -126,9 +126,7 @@ class _SpotifyLiveAccountPanelState
     }
 
     if (!mounted) return;
-    _message(
-      'Added "${name}" with ${tracks.length} tracks.',
-    );
+    _message('Added "${name}" with ${tracks.length} tracks.');
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => LibraryTracksFolderScreen(
