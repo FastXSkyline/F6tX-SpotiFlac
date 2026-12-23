@@ -245,7 +245,9 @@ class _SpotifyLiveAccountPanelState
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Spotify connected',
+                            profile.product.trim().isEmpty
+                                ? 'Spotify connected'
+                                : 'Spotify connected • ${profile.product.toUpperCase()}',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: colors.onSurfaceVariant),
                           ),
