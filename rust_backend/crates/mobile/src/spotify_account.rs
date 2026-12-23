@@ -466,15 +466,28 @@ fn map_playlist(item: &Value) -> Option<Value> {
         .and_then(|sources| sources.first())
         .and_then(|source| source.get("url"))
         .and_then(Value::as_str).unwrap_or_default();
-    let owner = data.get("ownerV2")
+    let owner = data
+        .get("ownerV2")
         .and_then(|owner| owner.get("data"))
         .and_then(|owner| owner.get("name"))
-        .and_then(Value::as_str).unwrap_or_default();
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let track_count = data
+        .get("content")
+        .and_then(|content| content.get("totalCount"))
+        .and_then(Value::as_u64)
+        .or_else(|| {
+            data.get("tracks")
+                .and_then(|tracks| tracks.get("totalCount"))
+                .and_then(Value::as_u64)
+        })
+        .unwrap_or(0);
     Some(json!({
         "id": id,
         "name": name,
         "image_url": image_url,
         "owner": owner,
+        "track_count": track_count,
         "spotify_url": format!("https://open.spotify.com/playlist/{id}")
     }))
 }

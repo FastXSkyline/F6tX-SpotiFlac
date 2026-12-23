@@ -134,6 +134,12 @@ class _SpotifyAccountPageState extends ConsumerState<SpotifyAccountPage> {
       body: CustomScrollView(
         slivers: [
           const AppSliverHeader.page(title: 'Spotify account'),
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, 4),
+            sliver: SliverToBoxAdapter(
+              child: SpotifyLiveAccountPanel(),
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
             sliver: SliverToBoxAdapter(
