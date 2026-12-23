@@ -22,6 +22,10 @@ jobs:
           channel: stable
           flutter-version-file: .fvmrc
           cache: true
+      - name: Prepare patched Flutter SDK
+        run: dart scripts/prepare_flutter_sdk.dart
+      - name: Get Flutter dependencies
+        run: flutter pub get
       - name: Activate pinned Rust toolchain
         working-directory: rust_backend
         run: rustup show
@@ -32,7 +36,7 @@ jobs:
         run: cargo fmt --all
       - name: Commit formatter output
         run: |
-          git add -A -- lib test integration_test rust_backend
+          git add lib/screens/queue_tab_playlist_import.dart lib/screens/settings/spotify_account_page.dart lib/screens/settings/spotify_live_account_panel.dart rust_backend/crates/desktop/src/dispatch.rs
           if git diff --cached --quiet; then
             echo "No formatting changes."
             exit 0
