@@ -47,6 +47,7 @@ jobs:
       SPOTIFLAC_DISCORD_SDK: "0"
       FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
       FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
+      SPOTIFLAC_IOS_DEVICE_ONLY: "1"
       SPOTIFLAC_DISTRIBUTION_REPO: ${{ vars.DISTRIBUTION_REPO || 'spotiflac-app/spotiflac-releases' }}
 
     steps:
