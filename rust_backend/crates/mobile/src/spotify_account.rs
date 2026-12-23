@@ -39,6 +39,7 @@ struct SpotifyAccountClient {
     _network: Arc<NetworkService>,
     http: Arc<NetworkSession>,
     session: Mutex<Option<AccountSession>>,
+    gql_hashes: Mutex<BTreeMap<String, String>>,
 }
 
 static CLIENT: OnceLock<Result<SpotifyAccountClient, String>> = OnceLock::new();
@@ -51,6 +52,7 @@ fn client() -> Result<&'static SpotifyAccountClient, String> {
             _network: network,
             http,
             session: Mutex::new(None),
+            gql_hashes: Mutex::new(BTreeMap::new()),
         })
     }) {
         Ok(client) => Ok(client),
@@ -301,8 +303,103 @@ impl SpotifyAccountClient {
         Ok(access_token)
     }
 
+
+    fn parse_operation_hash(source: &str, operation: &str) -> Option<String> {
+        let pattern = Regex::new(r#""([^"]+)","(?:query|mutation)","([a-f0-9]{64})""#).ok()?;
+        pattern
+            .captures_iter(source)
+            .find(|capture| capture.get(1).is_some_and(|name| name.as_str() == operation))
+            .and_then(|capture| capture.get(2))
+            .map(|capture| capture.as_str().to_owned())
+    }
+
+    fn parse_chunk_map(source: &str) -> BTreeMap<String, String> {
+        let mut chunks = BTreeMap::new();
+        let Ok(pattern) = Regex::new(r#"(\d+):"([^"]+)""#) else {
+            return chunks;
+        };
+        for capture in pattern.captures_iter(source) {
+            if let (Some(id), Some(name)) = (capture.get(1), capture.get(2)) {
+                chunks.insert(id.as_str().to_owned(), name.as_str().to_owned());
+            }
+        }
+        chunks
+    }
+
+    fn fetch_playlist_query_hash(&self) -> Result<String, String> {
+        if let Some(hash) = self
+            .gql_hashes
+            .lock()
+            .map_err(|_| "Spotify query hash cache is unavailable".to_owned())?
+            .get("fetchPlaylist")
+            .cloned()
+        {
+            return Ok(hash);
+        }
+
+        let (bundle_url, bundle) = self.web_player_bundle()?;
+        if let Some(hash) = Self::parse_operation_hash(&bundle, "fetchPlaylist") {
+            self.gql_hashes
+                .lock()
+                .map_err(|_| "Spotify query hash cache is unavailable".to_owned())?
+                .insert("fetchPlaylist".to_owned(), hash.clone());
+            return Ok(hash);
+        }
+
+        let dictionary_pattern =
+            Regex::new(r#"\{(\d+:"[^"]+"(?:,\d+:"[^"]+")*)}"#)
+                .map_err(|error| error.to_string())?;
+        let dictionaries = dictionary_pattern
+            .captures_iter(&bundle)
+            .filter_map(|capture| capture.get(1).map(|value| value.as_str().to_owned()))
+            .collect::<Vec<_>>();
+        if dictionaries.len() < 5 {
+            return Err("Spotify's web player chunk index was not recognized.".to_owned());
+        }
+
+        let hash_map = Self::parse_chunk_map(&dictionaries[3]);
+        let name_map = Self::parse_chunk_map(&dictionaries[4]);
+        let cdn_base = bundle_url
+            .rsplit_once('/')
+            .map(|(base, _)| base.to_owned())
+            .ok_or_else(|| "Spotify's web player bundle URL is invalid.".to_owned())?;
+
+        for (id, chunk_name) in name_map.into_iter().take(200) {
+            let Some(chunk_hash) = hash_map.get(&id) else {
+                continue;
+            };
+            let chunk_url = format!("{cdn_base}/{chunk_name}.{chunk_hash}.js");
+            if let Ok(chunk) = self.request("GET", &chunk_url, BTreeMap::new(), None) {
+                if let Some(hash) = Self::parse_operation_hash(&chunk, "fetchPlaylist") {
+                    self.gql_hashes
+                        .lock()
+                        .map_err(|_| "Spotify query hash cache is unavailable".to_owned())?
+                        .insert("fetchPlaylist".to_owned(), hash.clone());
+                    return Ok(hash);
+                }
+            }
+        }
+
+        Err("Spotify's web-player bundle did not contain the playlist query hash.".to_owned())
+    }
+
+    fn resolve_graphql_hash(&self, operation: &str, fallback: &str) -> String {
+        if let Ok(cache) = self.gql_hashes.lock() {
+            if let Some(hash) = cache.get(operation) {
+                return hash.clone();
+            }
+        }
+        if operation == "fetchPlaylist" {
+            if let Ok(hash) = self.fetch_playlist_query_hash() {
+                return hash;
+            }
+        }
+        fallback.to_owned()
+    }
+
     fn graphql(&self, operation: &str, hash: &str, variables: Value) -> Result<Value, String> {
         let token = self.access_token()?;
+        let hash = self.resolve_graphql_hash(operation, hash);
         self.post_json(
             SPOTIFY_GRAPHQL,
             BTreeMap::from([
