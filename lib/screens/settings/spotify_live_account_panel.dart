@@ -340,6 +340,7 @@ class _SpotifyLiveAccountPanelState
                         for (final playlist in items)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
+                            onTap: _busy ? null : () => _importPlaylist(playlist),
                             leading: playlist.imageUrl.isEmpty
                                 ? const CircleAvatar(
                                     child: Icon(Icons.queue_music),
