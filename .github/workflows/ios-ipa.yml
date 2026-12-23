@@ -85,6 +85,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             rust_backend/target
+          save-always: true
           key: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
           restore-keys: |
             cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
@@ -135,6 +136,16 @@ jobs:
       - name: Install iOS pods
         working-directory: ios
         run: pod install
+
+      - name: Diagnose Xcode release build settings
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Runner.xcodeproj \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -showBuildSettings \
+            BUILD_DIR="$PWD/build/ios" 2>&1 | tee "$RUNNER_TEMP/xcode-build-settings.log"
 
       - name: Configure Flutter iOS release
         run: |
