@@ -2086,6 +2086,66 @@ class PlatformBridge {
     return success;
   }
 
+  static Future<String?> openSpotifyLogin() {
+    return _channel.invokeMethod<String>('openSpotifyLogin');
+  }
+
+  static Future<Map<String, dynamic>> _spotifyAccountCall(
+    String method, [
+    Map<String, dynamic>? arguments,
+  ]) async {
+    final result = await _channel.invokeMethod(method, arguments);
+    return _decodeRequiredMapResultAsync(result, method);
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountLogin(String spDc) {
+    return _spotifyAccountCall('spotifyAccountLogin', {'sp_dc': spDc});
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountRestore(String spDc) {
+    return _spotifyAccountCall('spotifyAccountRestore', {'sp_dc': spDc});
+  }
+
+  static Future<void> spotifyAccountLogout() async {
+    await _channel.invokeMethod<void>('spotifyAccountLogout');
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountMe() {
+    return _spotifyAccountCall('spotifyAccountMe');
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountLikedTracks({
+    int limit = 50,
+    int offset = 0,
+  }) {
+    return _spotifyAccountCall('spotifyAccountLikedTracks', {
+      'limit': limit,
+      'offset': offset,
+    });
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountPlaylists({
+    int limit = 50,
+    int offset = 0,
+  }) {
+    return _spotifyAccountCall('spotifyAccountPlaylists', {
+      'limit': limit,
+      'offset': offset,
+    });
+  }
+
+  static Future<Map<String, dynamic>> spotifyAccountPlaylistTracks({
+    required String id,
+    int limit = 100,
+    int offset = 0,
+  }) {
+    return _spotifyAccountCall('spotifyAccountPlaylistTracks', {
+      'id': id,
+      'limit': limit,
+      'offset': offset,
+    });
+  }
+
   static Future<List<Map<String, dynamic>>> customSearchWithExtension(
     String extensionId,
     String query, {
