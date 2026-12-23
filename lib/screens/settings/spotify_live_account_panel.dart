@@ -102,7 +102,7 @@ class _SpotifyLiveAccountPanelState
       final tracks = await fetchSpotifyLivePlaylistTracks(playlist.id);
       await _saveAsLocalPlaylist(playlist.name, tracks);
     } catch (error) {
-      _message('Could not import "' + playlist.name + '": $error');
+      _message('Could not import "${playlist.name}": $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -127,7 +127,7 @@ class _SpotifyLiveAccountPanelState
 
     if (!mounted) return;
     _message(
-      'Added "' + name + '" with ' + tracks.length.toString() + ' tracks.',
+      'Added "${name}" with ${tracks.length} tracks.',
     );
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -293,7 +293,7 @@ class _SpotifyLiveAccountPanelState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          liked.total.toString() + ' liked songs',
+                          '${liked.total} liked songs',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
@@ -373,7 +373,7 @@ class _SpotifyLiveAccountPanelState
                               [
                                 if (playlist.owner.isNotEmpty) playlist.owner,
                                 if (playlist.trackCount > 0)
-                                  playlist.trackCount.toString() + ' tracks',
+                                  '${playlist.trackCount} tracks',
                               ].join(' • '),
                             ),
                             trailing: IconButton(

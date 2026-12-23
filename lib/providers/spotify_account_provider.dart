@@ -91,7 +91,7 @@ void _requireSpotifySuccess(Map<String, dynamic> response, String operation) {
 
 Map<String, dynamic> _spotifyData(Map<String, dynamic> response) {
   final data = response['data'];
-  if (data is Map) return Map<String, dynamic>.from(data);
+  if (data is Map<Object?, Object?>) return Map<String, dynamic>.from(data);
   throw const FormatException('Spotify returned an invalid account response.');
 }
 
@@ -99,7 +99,7 @@ List<Track> _tracksFromPage(Map<String, dynamic> data) {
   final items = data['items'];
   if (items is! List) return const [];
   return items
-      .whereType<Map>()
+      .whereType<Map<Object?, Object?>>()
       .map(
         (item) => Track.fromBackendMap(
           Map<String, dynamic>.from(item),
