@@ -84,6 +84,14 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.1.1.app
           xcodebuild -version
 
+      - name: Install iOS 26.1 platform
+        run: |
+          if ! xcrun simctl list runtimes | grep -q 'iOS 26.1'; then
+            xcodebuild -downloadPlatform iOS
+          fi
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+
       - name: Activate pinned Rust toolchain
         working-directory: rust_backend
         run: rustup show
