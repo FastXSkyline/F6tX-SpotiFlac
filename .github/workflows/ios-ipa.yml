@@ -80,18 +80,17 @@ jobs:
         working-directory: rust_backend
         run: rustup show
 
-      - name: Cache Rust dependencies and build output
+      - name: Cache Rust downloads only
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 8
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-            rust_backend/target
-          save-always: true
-          key: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
+          key: cargo-downloads-${{ runner.os }}-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
           restore-keys: |
-            cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
+            cargo-downloads-${{ runner.os }}-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
 
       - name: Build Rust iOS backend
         run: bash scripts/build_ios.sh
