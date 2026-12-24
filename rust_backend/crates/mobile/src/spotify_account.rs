@@ -84,6 +84,20 @@ impl SpotifyAccountClient {
             .map_err(|error| format!("Spotify network request failed: {error}"))?;
 
         let response_text = String::from_utf8_lossy(&response.body).into_owned();
+        if response.status == 429 {
+            let retry_after = response
+                .headers
+                .get("Retry-After")
+                .and_then(|values| values.first())
+                .map(|value| value.trim())
+                .filter(|value| !value.is_empty());
+            return Err(match retry_after {
+                Some(value) => format!(
+                    "Spotify is rate-limiting account requests (HTTP 429). Retry after {value}. Your browser sign-in has been saved; wait before trying again."
+                ),
+                None => "Spotify is rate-limiting account requests (HTTP 429). Your browser sign-in has been saved; wait before trying again.".to_owned(),
+            });
+        }
         if !(200..300).contains(&response.status) {
             let detail = response_text.chars().take(500).collect::<String>();
             return Err(format!(

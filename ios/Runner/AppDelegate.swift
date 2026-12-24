@@ -920,7 +920,9 @@ private final class SpotifyAccountLoginViewController: UIViewController, WKNavig
 
     private func configureBrowser() {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
+        // Keep Spotify/Google cookies in the app's persistent WebKit store so a retry
+        // or a later login does not force the user through Gmail sign-in again.
+        configuration.websiteDataStore = .default()
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self

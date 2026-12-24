@@ -35,12 +35,15 @@ class _SpotifyLiveAccountPanelState
       final cookie = await PlatformBridge.openSpotifyLogin();
       if (!mounted || cookie == null || cookie.trim().isEmpty) return;
 
+      // Save the Spotify session before the API profile request. If Spotify
+      // rate-limits that request (HTTP 429), the browser login remains available
+      // for a later retry and the user does not need to re-enter Gmail credentials.
+      // Store only in the OS secure store (Keychain on iOS), never preferences,
+      // export archives, or diagnostics.
+      await _storage.write(key: spotifyAccountSessionKey, value: cookie);
+
       final result = await PlatformBridge.spotifyAccountLogin(cookie);
       _requireSuccess(result, 'sign in');
-
-      // Store only in the OS secure store (Keychain on iOS), never ordinary
-      // preferences, export archives, or diagnostics.
-      await _storage.write(key: spotifyAccountSessionKey, value: cookie);
       ref.invalidate(spotifyLiveAccountProvider);
       ref.invalidate(spotifyLivePlaylistsProvider);
       ref.invalidate(spotifyLiveLikedSongsProvider);
