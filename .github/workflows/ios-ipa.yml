@@ -34,7 +34,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-ipa-device-only-${{ github.ref }}
+  # A stale runner for an earlier commit must not block the latest build.
+  group: ios-ipa-device-only-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
