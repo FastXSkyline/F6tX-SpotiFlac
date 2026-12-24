@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_color_utilities/hct/hct.dart';
 import 'package:material_color_utilities/quantize/quantizer_celebi.dart';
 import 'package:material_color_utilities/score/score.dart';
+import 'package:path/path.dart' as p;
 import 'package:spotiflac/services/platform_bridge.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/cached_cover_image.dart';
@@ -67,12 +68,18 @@ class CoverPalette {
   static bool _isNetworkSource(String source) =>
       source.startsWith('http://') || source.startsWith('https://');
 
+  static String _canonicalSource(String source) {
+    if (_isNetworkSource(source)) return source;
+    return p.isAbsolute(source) ? p.normalize(source) : source;
+  }
+
   /// Includes the local file version so replacing artwork at the same path
   /// cannot reuse a palette derived from the previous image.
   static Future<String> cacheKeyFor(
     String source,
     Brightness brightness,
   ) async {
+    source = _canonicalSource(source);
     var versionedSource = source;
     if (!_isNetworkSource(source)) {
       try {
@@ -98,6 +105,7 @@ class CoverPalette {
     Brightness brightness, {
     bool neutralGrayscale = false,
   }) {
+    source = _canonicalSource(source);
     final scheme = _cache[_sourceKeys['$source|${brightness.name}']];
     return neutralGrayscale ? _neutralFor(scheme) : scheme;
   }
@@ -107,8 +115,10 @@ class CoverPalette {
 
   /// Average cover colour before Material's accent selection or tonal mapping.
   /// Near-monochrome covers stay neutral instead of acquiring a seed hue.
-  static Color? sourceColor(String source, Brightness brightness) =>
-      _sourceColors[_sourceKeys['$source|${brightness.name}']];
+  static Color? sourceColor(String source, Brightness brightness) {
+    source = _canonicalSource(source);
+    return _sourceColors[_sourceKeys['$source|${brightness.name}']];
+  }
 
   /// Resolves the scheme for [source] (a network URL or a local file path).
   /// Returns null when the image cannot be decoded. [neutralGrayscale] works
@@ -119,6 +129,7 @@ class CoverPalette {
     String? cacheKey,
     bool neutralGrayscale = false,
   }) {
+    source = _canonicalSource(source);
     final scheme = _resolveTonal(source, brightness, cacheKey: cacheKey);
     return neutralGrayscale ? scheme.then(_neutralFor) : scheme;
   }

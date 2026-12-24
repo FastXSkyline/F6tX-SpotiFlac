@@ -54,8 +54,10 @@ class PlayerArtworkTheme extends StatefulWidget {
     if (artUri.startsWith('http://') || artUri.startsWith('https://')) {
       return artUri;
     }
-    if (artUri.startsWith('file://')) return Uri.parse(artUri).toFilePath();
-    return p.isAbsolute(artUri) ? artUri : null;
+    if (artUri.startsWith('file://')) {
+      return p.normalize(Uri.parse(artUri).toFilePath());
+    }
+    return p.isAbsolute(artUri) ? p.normalize(artUri) : null;
   }
 
   @override

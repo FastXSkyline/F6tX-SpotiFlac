@@ -125,7 +125,7 @@ void main() {
     addTearDown(tester.view.reset);
     final theme = AppTheme.light();
     final cover = ColorScheme.fromSeed(seedColor: Colors.red);
-    palette.cached[_cover] = cover;
+    palette.cached[PlayerArtworkTheme.paletteSource(_cover)!] = cover;
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       ProviderScope(
@@ -191,7 +191,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expectScoped();
-    expect(palette.requests, contains(_cover));
+    expect(
+      palette.requests,
+      contains(PlayerArtworkTheme.paletteSource(_cover)),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -203,7 +206,7 @@ void main() {
     await tester.pumpWidget(_header(theme, _cover));
     expect(_schemeAt(tester, find.byKey(_details)), theme.colorScheme);
 
-    palette.complete(_cover, cover);
+    palette.complete(PlayerArtworkTheme.paletteSource(_cover)!, cover);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     final midway = _schemeAt(tester, find.byKey(_details)).primary;
@@ -224,7 +227,7 @@ void main() {
     final theme = AppTheme.light();
     final cover = ColorScheme.fromSeed(seedColor: Colors.green);
     await tester.pumpWidget(_header(theme, _cover, reduceMotion: true));
-    palette.complete(_cover, cover);
+    palette.complete(PlayerArtworkTheme.paletteSource(_cover)!, cover);
     await tester.pump();
     await tester.pump();
     expect(_schemeAt(tester, find.byKey(_details)), cover);
@@ -232,7 +235,8 @@ void main() {
 
   testWidgets('SpotiFLAC desktop headers keep the app scheme', (tester) async {
     final theme = SpotiFLACTheme.build(Brightness.light);
-    palette.cached[_cover] = ColorScheme.fromSeed(seedColor: Colors.red);
+    palette.cached[PlayerArtworkTheme.paletteSource(_cover)!] =
+        ColorScheme.fromSeed(seedColor: Colors.red);
     await tester.pumpWidget(_header(theme, _cover));
     await tester.pump(const Duration(milliseconds: 100));
     expect(_schemeAt(tester, find.byKey(_details)), theme.colorScheme);
@@ -251,7 +255,7 @@ void main() {
       seedColor: Colors.orange,
       brightness: Brightness.dark,
     );
-    palette.cached[_cover] = image;
+    palette.cached[PlayerArtworkTheme.paletteSource(_cover)!] = image;
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,

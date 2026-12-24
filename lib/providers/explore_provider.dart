@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spotiflac/models/settings.dart';
 import 'package:spotiflac/services/explore_cache_store.dart';
+import 'package:spotiflac/services/spotify_export_import_service.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
 import 'package:spotiflac/utils/logger.dart';
 import 'package:spotiflac/utils/string_utils.dart';
@@ -17,7 +18,11 @@ final homeFeedExtensionProvider = Provider<Extension?>((ref) {
   final preferred = ref.watch(
     settingsProvider.select((settings) => settings.homeFeedProvider),
   );
-  if (preferred == AppSettings.homeFeedProviderOff) return null;
+  if (preferred == AppSettings.homeFeedProviderOff ||
+      preferred == SpotifyExportImportService.homeFeedProviderId ||
+      preferred == 'spoiti-lists') {
+    return null;
+  }
   final extensions = ref.watch(
     extensionProvider.select((state) => state.extensions),
   );
@@ -25,7 +30,9 @@ final homeFeedExtensionProvider = Provider<Extension?>((ref) {
   if (preferred != null && preferred.isNotEmpty) {
     return available.where((ext) => ext.id == preferred).firstOrNull;
   }
-  return available.firstOrNull;
+  // SpotiLists' live library feed requires Spotify API access. The supported
+  // no-API path is the user's local Spotify Account Data import instead.
+  return available.where((ext) => ext.id != 'spoiti-lists').firstOrNull;
 });
 
 class ExploreItem {
@@ -491,6 +498,180 @@ class ExploreNotifier extends Notifier<ExploreState> {
     state = state.copyWith(isLoading: showLoading, error: null);
 
     try {
+      final selectedProvider = ref.read(settingsProvider).homeFeedProvider;
+      if (selectedProvider == SpotifyExportImportService.homeFeedProviderId) {
+        final imported = await SpotifyExportImportService.loadImportedLibrary();
+        if (!_isRequestValid(requestId)) return;
+        if (imported == null) {
+          state = state.copyWith(
+            isLoading: false,
+            error:
+                'Import your Spotify Account Data ZIP from the Spotify account page.',
+          );
+          return;
+        }
+
+        final providerId = SpotifyExportImportService.homeFeedProviderId;
+        final sections = <ExploreSection>[
+          if (imported.playlists.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:playlists',
+              title: 'Your playlists',
+              items: [
+                for (final playlist in imported.playlists)
+                  ExploreItem(
+                    id: playlist.id,
+                    uri: playlist.id,
+                    type: 'playlist',
+                    name: playlist.name,
+                    artists: '${playlist.tracks.length} tracks',
+                    description: playlist.description,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.savedTracks.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:liked-songs',
+              title: 'Liked Songs',
+              items: [
+                for (final track in imported.savedTracks)
+                  ExploreItem(
+                    id: track.id,
+                    uri: 'spotify:track:${track.id}',
+                    type: 'track',
+                    name: track.name,
+                    artists: track.artistName,
+                    albumName: track.albumName,
+                    durationMs: track.duration * 1000,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.recentTracks.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:recently-played',
+              title: 'Recently played',
+              items: [
+                for (final track in imported.recentTracks)
+                  ExploreItem(
+                    id: track.id,
+                    uri: track.id.startsWith('spotify-export:')
+                        ? track.id
+                        : track.itemType == 'episode'
+                        ? 'spotify:episode:${track.id}'
+                        : 'spotify:track:${track.id}',
+                    type: track.itemType == 'episode' ? 'episode' : 'track',
+                    name: track.name,
+                    artists: track.artistName,
+                    albumName: track.albumName,
+                    durationMs: track.duration * 1000,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.savedAlbums.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:saved-albums',
+              title: 'Saved albums',
+              items: [
+                for (final item in imported.savedAlbums)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'album',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.followedArtists.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:followed-artists',
+              title: 'Followed artists',
+              items: [
+                for (final item in imported.followedArtists)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'artist',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.savedEpisodes.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:saved-episodes',
+              title: 'Saved episodes',
+              items: [
+                for (final item in imported.savedEpisodes)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'episode',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.followedShows.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:followed-shows',
+              title: 'Followed shows',
+              items: [
+                for (final item in imported.followedShows)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'show',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+          if (imported.audiobooks.isNotEmpty)
+            ExploreSection(
+              uri: 'spotify-export:audiobooks',
+              title: 'Audiobooks',
+              items: [
+                for (final item in imported.audiobooks)
+                  ExploreItem(
+                    id: item.id,
+                    uri: item.uri,
+                    type: 'audiobook',
+                    name: item.name,
+                    artists: item.creator,
+                    providerId: providerId,
+                  ),
+              ],
+            ),
+        ];
+        final normalizedSections = sections
+            .map(
+              (section) => <String, Object?>{
+                'uri': section.uri,
+                'title': section.title,
+                'layout': section.isFeatured ? 'featured' : 'shelf',
+                'items': section.items.map((item) => item.toJson()).toList(),
+              },
+            )
+            .toList(growable: false);
+        state = ExploreState(
+          isLoading: false,
+          greeting: _getLocalGreeting(),
+          providerId: providerId,
+          sections: sections,
+          lastFetched: imported.importedAt,
+        );
+        _saveToCache(normalizedSections, providerId, null, requestId);
+        return;
+      }
+
       final targetExt = _resolveHomeFeedExtension();
 
       if (targetExt == null) {

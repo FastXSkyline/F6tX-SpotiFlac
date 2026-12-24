@@ -16,13 +16,14 @@ class EqualizerSettings {
     this.ratio = 3,
     this.attack = 10,
     this.release = 150,
+    this.reverb = 0,
   });
 
   static const bandCounts = [5, 10, 15, 31];
   final bool enabled, autoHeadroom, limiter, compressor;
   final List<double> gains;
   final double preamp, bass, treble, balance;
-  final double threshold, ratio, attack, release;
+  final double threshold, ratio, attack, release, reverb;
 
   static const _centers = <int, List<double>>{
     5: [63, 250, 1000, 4000, 16000],
@@ -108,6 +109,7 @@ class EqualizerSettings {
     double? ratio,
     double? attack,
     double? release,
+    double? reverb,
   }) => EqualizerSettings(
     enabled: enabled ?? this.enabled,
     gains: gains == null ? this.gains : List.unmodifiable(gains),
@@ -122,6 +124,7 @@ class EqualizerSettings {
     ratio: ratio ?? this.ratio,
     attack: attack ?? this.attack,
     release: release ?? this.release,
+    reverb: reverb ?? this.reverb,
   );
 
   EqualizerSettings withBandCount(int count) {
@@ -169,6 +172,7 @@ class EqualizerSettings {
     'ratio': ratio,
     'attack': attack,
     'release': release,
+    'reverb': reverb,
   };
 
   Map<String, dynamic> toNative() => {
@@ -207,6 +211,7 @@ class EqualizerSettings {
       ratio: number('ratio', 3, 1, 20),
       attack: number('attack', 10, 1, 100),
       release: number('release', 150, 20, 1000),
+      reverb: number('reverb', 0, 0, 100),
     );
   }
 }

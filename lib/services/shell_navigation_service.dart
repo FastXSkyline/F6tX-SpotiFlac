@@ -61,7 +61,7 @@ class ShellNavigationService {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (generation != _searchGeneration ||
           !identical(owner, _tabSelectionOwner) ||
-          _currentTabIndex != (_showSearchTab ? (_showRepoTab ? 3 : 2) : 0)) {
+          _currentTabIndex != (_showSearchTab ? 1 : 0)) {
         return;
       }
       final navigatorKey = _showSearchTab
@@ -140,12 +140,17 @@ class ShellNavigationService {
 
   static GlobalKey<NavigatorState>? _activeTabNavigatorKey() {
     if (_currentTabIndex == 0) return homeTabNavigatorKey;
-    if (_currentTabIndex == 1) return libraryTabNavigatorKey;
-    if (_showRepoTab && _currentTabIndex == 2) {
-      return repoTabNavigatorKey;
-    }
-    if (_showSearchTab && _currentTabIndex == (_showRepoTab ? 3 : 2)) {
+    if (_showSearchTab && _currentTabIndex == 1) {
       return searchTabNavigatorKey;
+    }
+    if (_showSearchTab && _currentTabIndex == 2) {
+      return libraryTabNavigatorKey;
+    }
+    if (!_showSearchTab && _currentTabIndex == 1) {
+      return libraryTabNavigatorKey;
+    }
+    if (_showRepoTab && _currentTabIndex == (_showSearchTab ? 3 : 2)) {
+      return repoTabNavigatorKey;
     }
     return null;
   }

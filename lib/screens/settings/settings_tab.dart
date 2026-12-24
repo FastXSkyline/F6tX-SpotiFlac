@@ -7,10 +7,13 @@ import 'package:intl/intl.dart';
 import 'package:spotiflac/constants/app_info.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
+import 'package:spotiflac/providers/spotify_account_provider.dart';
 import 'package:spotiflac/screens/settings/profile_settings_page.dart';
+import 'package:spotiflac/screens/settings/spotify_account_page.dart';
 import 'package:spotiflac/screens/settings/about_page.dart';
 import 'package:spotiflac/screens/settings/app_settings_page.dart';
 import 'package:spotiflac/screens/settings/appearance_settings_page.dart';
+import 'package:spotiflac/screens/settings/mod_settings_page.dart';
 import 'package:spotiflac/screens/settings/backup_restore_page.dart';
 import 'package:spotiflac/screens/settings/cache_management_page.dart';
 import 'package:spotiflac/screens/settings/donate_page.dart';
@@ -39,6 +42,7 @@ import 'package:spotiflac/widgets/app_search_field.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
 import 'package:spotiflac/widgets/profile_avatar.dart';
+import 'package:spotiflac/widgets/spotify_profile_avatar.dart';
 import 'package:spotiflac/widgets/no_scrollbars.dart';
 
 /// One entry on the Settings tab.
@@ -179,6 +183,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       androidAudio: Platform.isAndroid,
     );
     final groups = [
+      _Group(
+        destinations: [
+          _Destination(
+            icon: Icons.tune_outlined,
+            iconColor: Colors.green,
+            title: 'Mod Settings',
+            subtitle: 'Spotify-inspired appearance and feature controls',
+            keywords: const ['vitrine', 'spotify', 'mods', 'liquid glass'],
+            pageBuilder: () => const ModSettingsPage(),
+          ),
+        ],
+      ),
       _Group(
         destinations: [
           _Destination(
@@ -495,10 +511,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   Widget _detailPage() {
     final Widget page;
     if (_selected == _profileSelection) {
-      final profile = ref.read(userProfileProvider).value;
-      page = profile == null
-          ? const SizedBox.shrink()
-          : ProfileSettingsPage(profile: profile);
+      if (context.isSpotiFLAC) {
+        page = const SpotifyAccountPage();
+      } else {
+        final profile = ref.read(userProfileProvider).value;
+        page = profile == null
+            ? const SizedBox.shrink()
+            : ProfileSettingsPage(profile: profile);
+      }
     } else {
       final destinations = [
         for (final group in _groups(context)) ...group.destinations,
@@ -643,19 +663,35 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       ),
       Consumer(
         builder: (context, ref, _) {
-          final profile = ref.watch(userProfileProvider).value;
+          final profile = spotiflac
+              ? null
+              : ref.watch(userProfileProvider).value;
+          final spotifyAccount = spotiflac
+              ? ref.watch(spotifyAccountProvider).value
+              : null;
           final named = profile?.name.isNotEmpty == true;
+          final spotifyName = spotifyAccount?.displayName.trim() ?? '';
           return _CategoryRow(
             key: const ValueKey('settings-category:profile'),
-            leading: ProfileAvatar(
-              name: profile?.name ?? '',
-              photoPath: profile?.photoPath,
-              size: spotiflac ? 36 : 40,
-            ),
-            title: named ? profile!.name : context.l10n.profileSetUp,
-            subtitle: context.l10n.profileEdit,
+            leading: spotiflac
+                ? const SpotifyProfileAvatar(size: 36)
+                : ProfileAvatar(
+                    name: profile?.name ?? '',
+                    photoPath: profile?.photoPath,
+                    size: 40,
+                  ),
+            title: spotiflac
+                ? (spotifyName.isEmpty ? 'Spotify account' : spotifyName)
+                : (named ? profile!.name : context.l10n.profileSetUp),
+            subtitle: spotiflac
+                ? (spotifyName.isEmpty
+                      ? 'Import your Spotify data'
+                      : 'Spotify account')
+                : context.l10n.profileEdit,
             selected: _selected == _profileSelection,
-            onTap: profile == null ? null : () => _select(_profileSelection),
+            onTap: spotiflac || profile != null
+                ? () => _select(_profileSelection)
+                : null,
           );
         },
       ),
@@ -828,7 +864,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           SliverToBoxAdapter(
             child: Consumer(
               builder: (context, ref, _) {
-                final profile = ref.watch(userProfileProvider).value;
+                final spotifyMode = context.isSpotiFLAC;
+                final spotifyAccount = spotifyMode
+                    ? ref.watch(spotifyAccountProvider).value
+                    : null;
+                final profile = spotifyMode
+                    ? null
+                    : ref.watch(userProfileProvider).value;
                 return SettingsGroup(
                   margin: margin,
                   children: [
@@ -837,26 +879,38 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         horizontal: 20,
                         vertical: 16,
                       ),
-                      leading: ProfileAvatar(
-                        name: profile?.name ?? '',
-                        photoPath: profile?.photoPath,
-                        size: 64,
-                      ),
+                      leading: spotifyMode
+                          ? const SpotifyProfileAvatar(size: 64)
+                          : ProfileAvatar(
+                              name: profile?.name ?? '',
+                              photoPath: profile?.photoPath,
+                              size: 64,
+                            ),
                       title: Text(
-                        profile?.name.isNotEmpty == true
-                            ? profile!.name
-                            : context.l10n.profileSetUp,
+                        spotifyMode
+                            ? (spotifyAccount?.displayName ?? 'Spotify account')
+                            : (profile?.name.isNotEmpty == true
+                                  ? profile!.name
+                                  : context.l10n.profileSetUp),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      subtitle:
-                          profile?.name.isNotEmpty == true ||
-                              profile?.photoPath?.isNotEmpty == true
-                          ? null
-                          : Text(context.l10n.profileEdit),
+                      subtitle: spotifyMode
+                          ? Text(
+                              spotifyAccount == null
+                                  ? 'Import your Spotify data'
+                                  : 'Spotify account',
+                            )
+                          : (profile?.name.isNotEmpty == true ||
+                                    profile?.photoPath?.isNotEmpty == true
+                                ? null
+                                : Text(context.l10n.profileEdit)),
                       trailing: const AppIcon(Icons.chevron_right),
-                      onTap: profile == null
+                      onTap: spotifyMode
+                          ? () =>
+                                _navigateTo(context, const SpotifyAccountPage())
+                          : profile == null
                           ? null
                           : () => _navigateTo(
                               context,

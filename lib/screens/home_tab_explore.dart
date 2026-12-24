@@ -1,6 +1,63 @@
 part of 'home_tab.dart';
 
 extension _HomeTabExploreUI on _HomeTabState {
+  Widget _buildExploreErrorSliver(String error) {
+    final scheme = Theme.of(context).colorScheme;
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          24 + wideListInset(context),
+          28,
+          24 + wideListInset(context),
+          36,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 48,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Could not load your Spotify library',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  error,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: () => ref.read(exploreProvider.notifier).refresh(),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Check Settings → Extensions → SpotiLists for your Client ID and Spotify permissions.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildExploreSections(
     List<ExploreSection> sections,
     String? greeting,
@@ -273,7 +330,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                   ClickableArtistName(
                     artistName: item.artists,
                     coverUrl: item.coverUrl,
-                    extensionId: item.providerId,
+                    extensionId: _providerIdForExploreItem(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -301,6 +358,11 @@ extension _HomeTabExploreUI on _HomeTabState {
         return Icons.person;
       case 'station':
         return Icons.radio;
+      case 'episode':
+      case 'show':
+        return Icons.podcasts;
+      case 'audiobook':
+        return Icons.menu_book;
       default:
         return Icons.music_note;
     }
@@ -309,12 +371,16 @@ extension _HomeTabExploreUI on _HomeTabState {
   String? _providerIdForExploreItem(ExploreItem item) {
     final itemProviderId = item.providerId?.trim();
     if (itemProviderId != null && itemProviderId.isNotEmpty) {
-      return itemProviderId;
+      return itemProviderId == SpotifyExportImportService.homeFeedProviderId
+          ? null
+          : itemProviderId;
     }
 
     final feedProviderId = ref.read(exploreProvider).providerId?.trim();
     if (feedProviderId != null && feedProviderId.isNotEmpty) {
-      return feedProviderId;
+      return feedProviderId == SpotifyExportImportService.homeFeedProviderId
+          ? null
+          : feedProviderId;
     }
 
     return null;
@@ -337,6 +403,10 @@ extension _HomeTabExploreUI on _HomeTabState {
         _showTrackBottomSheet(item, itemContext);
         return;
       case 'album':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;
@@ -354,6 +424,33 @@ extension _HomeTabExploreUI on _HomeTabState {
         );
         return;
       case 'playlist':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          final library =
+              await SpotifyExportImportService.loadImportedLibrary();
+          if (!mounted) return;
+          final playlist = library?.playlists
+              .where((entry) => entry.id == item.id)
+              .firstOrNull;
+          if (playlist == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('This imported playlist is no longer available.'),
+              ),
+            );
+            return;
+          }
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => PlaylistScreen(
+                playlistName: playlist.name,
+                tracks: playlist.tracks,
+                playlistId: playlist.id,
+              ),
+            ),
+          );
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;
@@ -371,6 +468,10 @@ extension _HomeTabExploreUI on _HomeTabState {
         );
         return;
       case 'artist':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
         if (extensionId == null) {
           _showMissingExploreProviderMessage();
           return;
@@ -387,11 +488,69 @@ extension _HomeTabExploreUI on _HomeTabState {
           ),
         );
         return;
+      case 'episode':
+      case 'show':
+      case 'audiobook':
+        if (item.providerId == SpotifyExportImportService.homeFeedProviderId) {
+          await _openImportedSpotifyItem(item);
+          return;
+        }
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${item.type}: ${item.name}')));
+        return;
       default:
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('${item.type}: ${item.name}')));
         return;
+    }
+  }
+
+  Future<void> _openImportedSpotifyItem(ExploreItem item) async {
+    const supportedTypes = {'album', 'artist', 'episode', 'show', 'audiobook'};
+    final value = item.uri.trim();
+    String? resourceType;
+    String? resourceId;
+
+    final spotifyUri = RegExp(
+      r'^spotify:(album|artist|episode|show|audiobook):([A-Za-z0-9]+)$',
+    ).firstMatch(value);
+    if (spotifyUri != null) {
+      resourceType = spotifyUri.group(1);
+      resourceId = spotifyUri.group(2);
+    } else {
+      final webUri = RegExp(
+        r'open\.spotify\.com/(?:intl-[^/]+/)?(album|artist|episode|show|audiobook)/([A-Za-z0-9]+)',
+        caseSensitive: false,
+      ).firstMatch(value);
+      if (webUri != null) {
+        resourceType = webUri.group(1);
+        resourceId = webUri.group(2);
+      }
+    }
+
+    if (resourceId == null &&
+        supportedTypes.contains(item.type) &&
+        RegExp(r'^[A-Za-z0-9]+$').hasMatch(item.id)) {
+      resourceType = item.type;
+      resourceId = item.id;
+    }
+    if (resourceId == null ||
+        resourceType == null ||
+        !supportedTypes.contains(resourceType)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This export item has no Spotify link.')),
+      );
+      return;
+    }
+
+    final url = Uri.parse('https://open.spotify.com/$resourceType/$resourceId');
+    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this Spotify item.')),
+      );
     }
   }
 
@@ -485,7 +644,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                         ClickableArtistName(
                           artistName: item.artists,
                           coverUrl: item.coverUrl,
-                          extensionId: item.providerId,
+                          extensionId: _providerIdForExploreItem(item),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                           maxLines: 1,

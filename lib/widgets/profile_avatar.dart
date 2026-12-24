@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
+import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
+import 'package:spotiflac/widgets/spotify_profile_avatar.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 
 class ProfileAvatar extends StatelessWidget {
@@ -89,19 +91,22 @@ class HomeProfileButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(userProfileProvider).value;
+    final spotifyMode = context.isSpotiFLAC;
+    final profile = spotifyMode ? null : ref.watch(userProfileProvider).value;
     return IconButton(
-      tooltip: context.l10n.settingsTitle,
+      tooltip: spotifyMode ? 'Spotify account' : context.l10n.settingsTitle,
       iconSize: 44,
       padding: const EdgeInsets.all(6),
       constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
       visualDensity: VisualDensity.standard,
       onPressed: () => ShellNavigationService.requestTab(ShellTab.settings),
-      icon: ProfileAvatar(
-        name: profile?.name ?? '',
-        photoPath: profile?.photoPath,
-        size: 44,
-      ),
+      icon: spotifyMode
+          ? const SpotifyProfileAvatar(size: 44)
+          : ProfileAvatar(
+              name: profile?.name ?? '',
+              photoPath: profile?.photoPath,
+              size: 44,
+            ),
     );
   }
 }

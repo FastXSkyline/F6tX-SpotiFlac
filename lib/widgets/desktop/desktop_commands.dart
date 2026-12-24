@@ -225,9 +225,9 @@ List<ShellTab> desktopDestinationTabs({
   required bool showStore,
 }) => [
   ShellTab.home,
+  if (spotiflac) ShellTab.search,
   ShellTab.library,
   if (showStore) ShellTab.repository,
-  if (spotiflac) ShellTab.search,
   ShellTab.settings,
 ];
 

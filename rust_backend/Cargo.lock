@@ -2618,6 +2618,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "chrono",
+ "hmac",
  "libc",
  "libusb1-sys",
  "regex",
@@ -2627,6 +2628,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
  "spotiflac-core",
  "spotiflac-extensions",

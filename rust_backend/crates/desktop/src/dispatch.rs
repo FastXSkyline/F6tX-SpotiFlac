@@ -93,6 +93,45 @@ fn priority_kind(method_is_download: bool) -> &'static str {
 }
 
 pub(crate) static METHODS: &[Entry] = &[
+    // Spotify account metadata is isolated from SpotiFLAC audio providers.
+    pool("spotifyAccountLogin", |_, a| {
+        Ok(Reply::from(spotiflac_mobile::spotify_account_login(
+            a.string("sp_dc", ""),
+        )))
+    }),
+    pool("spotifyAccountRestore", |_, a| {
+        Ok(Reply::from(spotiflac_mobile::spotify_account_restore(
+            a.string("sp_dc", ""),
+        )))
+    }),
+    pool("spotifyAccountLogout", |_, _| {
+        spotiflac_mobile::spotify_account_logout();
+        Ok(Reply::null())
+    }),
+    pool("spotifyAccountMe", |_, _| {
+        Ok(Reply::from(spotiflac_mobile::spotify_account_me()))
+    }),
+    pool("spotifyAccountLikedTracks", |_, a| {
+        let limit = a.i64("limit").unwrap_or(50).clamp(1, 50) as u32;
+        let offset = a.i64("offset").unwrap_or(0).clamp(0, u32::MAX as i64) as u32;
+        Ok(Reply::from(spotiflac_mobile::spotify_account_liked_tracks(
+            limit, offset,
+        )))
+    }),
+    pool("spotifyAccountPlaylists", |_, a| {
+        let limit = a.i64("limit").unwrap_or(50).clamp(1, 50) as u32;
+        let offset = a.i64("offset").unwrap_or(0).clamp(0, u32::MAX as i64) as u32;
+        Ok(Reply::from(spotiflac_mobile::spotify_account_playlists(
+            limit, offset,
+        )))
+    }),
+    pool("spotifyAccountPlaylistTracks", |_, a| {
+        let limit = a.i64("limit").unwrap_or(100).clamp(1, 100) as u32;
+        let offset = a.i64("offset").unwrap_or(0).clamp(0, u32::MAX as i64) as u32;
+        Ok(Reply::from(
+            spotiflac_mobile::spotify_account_playlist_tracks(a.string("id", ""), limit, offset),
+        ))
+    }),
     // CoreBackend.swift invokeApplication: methods that do not need the owner.
     pool("runNativeDataJob", run_native_data_job),
     inline("cancelNativeDataJob", |c, a| {

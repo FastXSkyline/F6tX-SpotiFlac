@@ -174,6 +174,56 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
     final scheme = Theme.of(context).colorScheme;
     final inactiveIconColor = scheme.onSurface;
     final player = MiniPlayer(compact: collapsed, bottomPadding: 0);
+
+    // Spotify-inspired iOS navigation: a flat dark system bar, persistent
+    // mini-player and simple icon/label destinations instead of the floating
+    // SpotiFLAC glass capsule.
+    if (context.isVitrineStyle) {
+      return Material(
+        color: const Color(0xff121212),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasPlayer)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                child: MiniPlayer(compact: true, bottomPadding: 0),
+              ),
+            Container(
+              height: 62,
+              decoration: const BoxDecoration(
+                color: Color(0xff121212),
+                border: Border(
+                  top: BorderSide(color: Color(0xff282828), width: 0.6),
+                ),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < destinations.length; index++)
+                    Expanded(
+                      child: _VitrineTabButton(
+                        icon: index == 0
+                            ? Icons.home_rounded
+                            : index == 1
+                            ? Icons.library_music_rounded
+                            : index == destinations.length - 1
+                            ? Icons.search_rounded
+                            : Icons.extension_rounded,
+                        label: destinations[index].label,
+                        selected: selectedIndex == index,
+                        onTap: index == destinations.length - 1
+                            ? onSearch
+                            : () => onSelected(index),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     Widget tabs({required bool hideMovingIcons}) => TickerMode(
       enabled: !collapsed,
       child: RepaintBoundary(
@@ -361,6 +411,52 @@ class _SpotiFLACBottomBarState extends ConsumerState<SpotiFLACBottomBar>
           },
         );
       },
+    );
+  }
+}
+
+class _VitrineTabButton extends StatelessWidget {
+  const _VitrineTabButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? Colors.white : const Color(0xffb3b3b3);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox.expand(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

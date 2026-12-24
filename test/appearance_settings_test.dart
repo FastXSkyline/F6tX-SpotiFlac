@@ -11,6 +11,20 @@ import 'package:spotiflac/theme/dynamic_color_wrapper.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
 
 void main() {
+  test('Vitrine theme uses Spotify dark surfaces and green accent', () {
+    final theme = SpotiFLACTheme.build(
+      Brightness.dark,
+      accent: SpotiFLACAccent.green,
+      vitrineStyle: true,
+    );
+    final extension = theme.extension<SpotiFLACTheme>();
+
+    expect(theme.colorScheme.primary, SpotiFLACTheme.spotifyGreen);
+    expect(theme.colorScheme.surface, const Color(0xff121212));
+    expect(theme.colorScheme.surfaceContainer, const Color(0xff181818));
+    expect(extension?.vitrineStyle, isTrue);
+  });
+
   test(
     'old themes retain outlines and new themes serialize the preference',
     () {

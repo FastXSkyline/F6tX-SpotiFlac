@@ -14,7 +14,6 @@ import 'package:spotiflac/screens/settings/settings_tab.dart';
 import 'package:spotiflac/services/backup_service.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/services/user_profile_store.dart';
-import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/utils/desktop_platform.dart';
 import 'package:spotiflac/widgets/profile_avatar.dart';
 import 'package:spotiflac/widgets/settings_group.dart';
@@ -222,7 +221,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: SpotiFLACTheme.build(Brightness.dark),
+            theme: ThemeData.dark(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: SettingsTab()),
@@ -274,7 +273,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: SpotiFLACTheme.build(Brightness.dark),
+          theme: ThemeData.dark(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: SettingsTab()),
@@ -283,10 +282,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('settings-category:profile')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField).last, 'Listener');
     await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(container.read(userProfileProvider).value?.name, 'Listener');
     // The detail pane still shows the profile page, not an empty pane.

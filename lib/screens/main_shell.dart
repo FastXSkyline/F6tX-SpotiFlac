@@ -16,14 +16,15 @@ import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/providers/playback_notification_provider.dart';
 import 'package:spotiflac/providers/repo_provider.dart';
 import 'package:spotiflac/providers/runtime_profile_provider.dart';
-import 'package:spotiflac/providers/track_provider.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
+import 'package:spotiflac/providers/track_provider.dart';
 import 'package:spotiflac/providers/preview_player_provider.dart';
 import 'package:spotiflac/screens/home_tab.dart';
 import 'package:spotiflac/screens/library_tracks_folder_screen.dart';
 import 'package:spotiflac/screens/spotiflac_library_screen.dart';
 import 'package:spotiflac/screens/repo_tab.dart';
 import 'package:spotiflac/screens/queue_tab.dart';
+import 'package:spotiflac/screens/settings/spotify_account_page.dart';
 import 'package:spotiflac/screens/settings/profile_settings_page.dart';
 import 'package:spotiflac/screens/settings/settings_tab.dart';
 import 'package:spotiflac/services/platform_bridge.dart';
@@ -71,9 +72,12 @@ ShellTab shellTabAt(
   required bool showStore,
 }) {
   if (index == 0) return ShellTab.home;
-  if (index == 1) return ShellTab.library;
-  if (showStore && index == 2) return ShellTab.repository;
-  if (spotiflac && index == (showStore ? 3 : 2)) return ShellTab.search;
+  if (spotiflac && index == 1) return ShellTab.search;
+  if (spotiflac && index == 2) return ShellTab.library;
+  if (!spotiflac && index == 1) return ShellTab.library;
+  if (showStore && index == (spotiflac ? 3 : 2)) {
+    return ShellTab.repository;
+  }
   return ShellTab.settings;
 }
 
@@ -87,10 +91,10 @@ int? shellIndexOfTab(
   required bool desktop,
 }) => switch (tab) {
   ShellTab.home => 0,
-  ShellTab.library => 1,
-  ShellTab.repository => showStore ? 2 : null,
-  // Material searches from Home.
-  ShellTab.search => spotiflac ? (showStore ? 3 : 2) : 0,
+  ShellTab.library => spotiflac ? 2 : 1,
+  ShellTab.repository => showStore ? (spotiflac ? 3 : 2) : null,
+  // Material searches from Home; SpotiFLAC gives Search its own second tab.
+  ShellTab.search => spotiflac ? 1 : 0,
   // SpotiFLAC phones open Settings as a page, not a destination.
   ShellTab.settings =>
     !spotiflac
@@ -410,9 +414,9 @@ class _MainShellState extends ConsumerState<MainShell>
     );
     final index = switch (tab) {
       ShellTab.home => 0,
-      ShellTab.search => context.isSpotiFLAC ? (showStore ? 3 : 2) : 0,
-      ShellTab.library => 1,
-      ShellTab.repository => showStore ? 2 : null,
+      ShellTab.search => context.isSpotiFLAC ? 1 : 0,
+      ShellTab.library => context.isSpotiFLAC ? 2 : 1,
+      ShellTab.repository => showStore ? (context.isSpotiFLAC ? 3 : 2) : null,
       ShellTab.settings => _settingsIndex(showStore),
     };
     if (index != null) _onNavTap(index, resetHome: tab != ShellTab.search);
@@ -523,8 +527,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted) return;
 
     final trackState = ref.read(trackProvider);
-    final isSearchTab =
-        _currentIndex == (context.isSpotiFLAC ? (showStore ? 3 : 2) : 0);
+    final isSearchTab = _currentIndex == (context.isSpotiFLAC ? 1 : 0);
 
     final isKeyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
 
@@ -592,8 +595,12 @@ class _MainShellState extends ConsumerState<MainShell>
 
   ShellTab _tabForIndex(int index, bool showStore) {
     if (index == 0) return ShellTab.home;
-    if (index == 1) return ShellTab.library;
-    if (showStore && index == 2) return ShellTab.repository;
+    if (context.isSpotiFLAC && index == 1) return ShellTab.search;
+    if (context.isSpotiFLAC && index == 2) return ShellTab.library;
+    if (!context.isSpotiFLAC && index == 1) return ShellTab.library;
+    if (showStore && index == (context.isSpotiFLAC ? 3 : 2)) {
+      return ShellTab.repository;
+    }
     if (_spotiflacSettingsTab && index == _settingsIndex(showStore)) {
       return ShellTab.settings;
     }
@@ -760,9 +767,10 @@ class _MainShellState extends ConsumerState<MainShell>
   /// the Settings detail pane, or as a page when Settings shows only its
   /// list.
   void _openDesktopProfile() {
-    final profile = ref.read(userProfileProvider).value;
+    final spotifyMode = context.isSpotiFLAC;
+    final profile = spotifyMode ? null : ref.read(userProfileProvider).value;
     _onShellTabRequested(ShellTab.settings);
-    if (profile == null) return;
+    if (!spotifyMode && profile == null) return;
     // Settings registers its detail pane once it has built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -771,9 +779,9 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => SpotiFLACSettingsTheme(
-              child: ProfileSettingsPage(profile: profile),
-            ),
+            builder: (_) => spotifyMode
+                ? const SpotiFLACSettingsTheme(child: SpotifyAccountPage())
+                : ProfileSettingsPage(profile: profile!),
           ),
         ),
       );
@@ -783,10 +791,17 @@ class _MainShellState extends ConsumerState<MainShell>
 
   NavigatorState? _navigatorForTab(int index, bool showStore) {
     if (index == 0) return _homeTabNavigatorKey.currentState;
-    if (index == 1) return _libraryTabNavigatorKey.currentState;
-    if (showStore && index == 2) return _repoTabNavigatorKey.currentState;
-    if (context.isSpotiFLAC && index == (showStore ? 3 : 2)) {
+    if (context.isSpotiFLAC && index == 1) {
       return _searchTabNavigatorKey.currentState;
+    }
+    if (context.isSpotiFLAC && index == 2) {
+      return _libraryTabNavigatorKey.currentState;
+    }
+    if (!context.isSpotiFLAC && index == 1) {
+      return _libraryTabNavigatorKey.currentState;
+    }
+    if (showStore && index == (context.isSpotiFLAC ? 3 : 2)) {
+      return _repoTabNavigatorKey.currentState;
     }
     return null;
   }
@@ -846,6 +861,14 @@ class _MainShellState extends ConsumerState<MainShell>
           ),
         ),
       ),
+      if (context.isSpotiFLAC)
+        _TabNavigator(
+          key: const ValueKey('tab-search'),
+          navigatorKey: _searchTabNavigatorKey,
+          observers: [_searchPreviewStopObserver],
+          heroAnimationsEnabled: heroAnimationsEnabled,
+          child: const HomeTab(mode: HomeTabMode.search),
+        ),
       _TabNavigator(
         key: const ValueKey('tab-library'),
         navigatorKey: _libraryTabNavigatorKey,
@@ -854,7 +877,9 @@ class _MainShellState extends ConsumerState<MainShell>
           if (isDesktopPlatform) _libraryDepthObserver,
         ],
         heroAnimationsEnabled: heroAnimationsEnabled,
-        child: _LibraryTabRoot(isTabActive: _currentIndex == 1),
+        child: _LibraryTabRoot(
+          isTabActive: _currentIndex == (context.isSpotiFLAC ? 2 : 1),
+        ),
       ),
       if (showStore)
         _TabNavigator(
@@ -865,14 +890,6 @@ class _MainShellState extends ConsumerState<MainShell>
           child: const RepoTab(),
         ),
       if (!context.isSpotiFLAC) const SettingsTab(),
-      if (context.isSpotiFLAC)
-        _TabNavigator(
-          key: const ValueKey('tab-search'),
-          navigatorKey: _searchTabNavigatorKey,
-          observers: [_searchPreviewStopObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const HomeTab(mode: HomeTabMode.search),
-        ),
       if (_spotiflacSettingsTab)
         const SettingsTab(key: ValueKey('tab-settings')),
     ];
@@ -886,6 +903,11 @@ class _MainShellState extends ConsumerState<MainShell>
         selectedIcon: BouncingIcon(child: const AppIcon(Icons.home)),
         label: l10n.navHome,
       ),
+      if (context.isSpotiFLAC)
+        NavigationDestination(
+          icon: const Icon(CupertinoIcons.search),
+          label: l10n.spotiflacSearch,
+        ),
       NavigationDestination(
         icon: context.isSpotiFLAC
             ? SpotiFLACNavigationIcon(
@@ -944,11 +966,6 @@ class _MainShellState extends ConsumerState<MainShell>
           icon: const AppIcon(Icons.settings_outlined),
           selectedIcon: SpinIcon(child: const AppIcon(Icons.settings)),
           label: l10n.navSettings,
-        ),
-      if (context.isSpotiFLAC)
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.search),
-          label: l10n.spotiflacSearch,
         ),
     ];
 

@@ -52,12 +52,13 @@ class AppearanceSettingsPage extends ConsumerWidget {
                         spacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            style == AppThemeStyle.spotiflac
-                                ? 'SpotiFLAC'
-                                : 'Material',
-                          ),
-                          if (style == AppThemeStyle.spotiflac)
+                          Text(switch (style) {
+                            AppThemeStyle.material => 'Material',
+                            AppThemeStyle.spotiflac => 'SpotiFLAC',
+                            AppThemeStyle.vitrine => 'Spotify-inspired',
+                          }),
+                          if (style == AppThemeStyle.spotiflac ||
+                              style == AppThemeStyle.vitrine)
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -70,7 +71,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'Beta',
+                                style == AppThemeStyle.vitrine ? 'iOS' : 'Beta',
                                 style: TextStyle(
                                   color: Theme.of(context).colorScheme.primary,
                                   fontSize: 11,
@@ -83,9 +84,9 @@ class AppearanceSettingsPage extends ConsumerWidget {
                       leading: context.isSpotiFLAC
                           ? null
                           : AppIcon(
-                              style == AppThemeStyle.spotiflac
-                                  ? Icons.music_note_outlined
-                                  : Icons.palette_outlined,
+                              style == AppThemeStyle.material
+                                  ? Icons.palette_outlined
+                                  : Icons.music_note_outlined,
                             ),
                       trailing: themeSettings.style == style
                           ? AppIcon(
@@ -111,19 +112,28 @@ class AppearanceSettingsPage extends ConsumerWidget {
               ),
             ),
 
-            if (themeSettings.style == AppThemeStyle.spotiflac) ...[
+            if (themeSettings.style != AppThemeStyle.material) ...[
               SliverToBoxAdapter(
                 child: SettingsSectionHeader(title: context.l10n.sectionColor),
               ),
               SliverToBoxAdapter(
                 child: SettingsGroup(
                   children: [
-                    _SpotiFLACAccentPicker(
-                      selected: themeSettings.spotiflacAccent,
-                      onChanged: ref
-                          .read(themeProvider.notifier)
-                          .setSpotiFLACAccent,
-                    ),
+                    if (themeSettings.style == AppThemeStyle.spotiflac)
+                      _SpotiFLACAccentPicker(
+                        selected: themeSettings.spotiflacAccent,
+                        onChanged: ref
+                            .read(themeProvider.notifier)
+                            .setSpotiFLACAccent,
+                      )
+                    else
+                      const SettingsItem(
+                        icon: Icons.music_note,
+                        title: 'Spotify green accent',
+                        subtitle:
+                            'The Vitrine-inspired style keeps Spotify green.',
+                        showIconInSpotiFLAC: true,
+                      ),
                     const _SpotiFLACGlassClaritySlider(),
                     SettingsSwitchItem(
                       key: const ValueKey('spotiflac-glass-outlines'),

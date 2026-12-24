@@ -650,6 +650,27 @@ final class RustCoreBackend: CoreBackend {
             return value
         }
         switch method {
+        case "spotifyAccountLogin":
+            return SpotiFLACBackend.spotifyAccountLogin(spDc: string("sp_dc"))
+        case "spotifyAccountRestore":
+            return SpotiFLACBackend.spotifyAccountRestore(spDc: string("sp_dc"))
+        case "spotifyAccountLogout":
+            SpotiFLACBackend.spotifyAccountLogout()
+            return nil
+        case "spotifyAccountMe":
+            return SpotiFLACBackend.spotifyAccountMe()
+        case "spotifyAccountLikedTracks":
+            let limit = UInt32(max(1, min(50, (args["limit"] as? NSNumber)?.intValue ?? 50)))
+            let offset = UInt32(max(0, (args["offset"] as? NSNumber)?.intValue ?? 0))
+            return SpotiFLACBackend.spotifyAccountLikedTracks(limit: limit, offset: offset)
+        case "spotifyAccountPlaylists":
+            let limit = UInt32(max(1, min(50, (args["limit"] as? NSNumber)?.intValue ?? 50)))
+            let offset = UInt32(max(0, (args["offset"] as? NSNumber)?.intValue ?? 0))
+            return SpotiFLACBackend.spotifyAccountPlaylists(limit: limit, offset: offset)
+        case "spotifyAccountPlaylistTracks":
+            let limit = UInt32(max(1, min(100, (args["limit"] as? NSNumber)?.intValue ?? 100)))
+            let offset = UInt32(max(0, (args["offset"] as? NSNumber)?.intValue ?? 0))
+            return SpotiFLACBackend.spotifyAccountPlaylistTracks(id: string("id"), limit: limit, offset: offset)
         case "runNativeDataJob": return try runDataJob(args)
         case "cancelNativeDataJob":
             try cancelDataJob(string("request_id"))

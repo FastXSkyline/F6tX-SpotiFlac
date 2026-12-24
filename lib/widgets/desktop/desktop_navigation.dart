@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/l10n/l10n.dart';
 import 'package:spotiflac/providers/library_collections_provider.dart';
 import 'package:spotiflac/providers/user_profile_provider.dart';
+import 'package:spotiflac/providers/spotify_account_provider.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:spotiflac/services/user_profile_store.dart';
+import 'package:spotiflac/widgets/spotify_profile_avatar.dart';
 import 'package:spotiflac/theme/app_motion.dart';
 import 'package:spotiflac/theme/material_expressive.dart';
 import 'package:spotiflac/theme/spotiflac_theme.dart';
@@ -66,7 +68,7 @@ final desktopSidebarPlaylistsProvider = Provider<List<UserPlaylistCollection>>(
   (ref) => ref.watch(libraryCollectionsProvider.select((s) => s.playlists)),
 );
 
-/// The profile in the SpotiFLAC sidebar's account row, once it has loaded.
+/// Local profile used by the Material desktop shell; SpotiFLAC uses Spotify.
 final desktopSidebarProfileProvider = Provider<UserProfile?>(
   (ref) => ref.watch(userProfileProvider).value,
 );
@@ -1029,9 +1031,19 @@ class _SidebarAccountRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final profile = ref.watch(desktopSidebarProfileProvider);
-    final name = profile?.name.trim() ?? '';
-    final label = name.isEmpty ? context.l10n.profileSetUp : name;
+    final spotifyMode = context.isSpotiFLAC;
+    final account = spotifyMode
+        ? ref.watch(spotifyAccountProvider).value
+        : null;
+    final profile = spotifyMode
+        ? null
+        : ref.watch(desktopSidebarProfileProvider);
+    final name = spotifyMode
+        ? account?.displayName.trim() ?? ''
+        : profile?.name.trim() ?? '';
+    final label = name.isEmpty
+        ? (spotifyMode ? 'Connect Spotify' : context.l10n.profileSetUp)
+        : name;
     final radius = BorderRadius.circular(_SidebarRow.radius);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1063,11 +1075,13 @@ class _SidebarAccountRow extends ConsumerWidget {
                         const SizedBox(width: 8),
                         SizedBox.square(
                           dimension: 28,
-                          child: ProfileAvatar(
-                            name: name,
-                            photoPath: profile?.photoPath,
-                            size: 28,
-                          ),
+                          child: spotifyMode
+                              ? const SpotifyProfileAvatar(size: 28)
+                              : ProfileAvatar(
+                                  name: name,
+                                  photoPath: profile?.photoPath,
+                                  size: 28,
+                                ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

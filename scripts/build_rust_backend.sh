@@ -87,8 +87,15 @@ esac
 # Build separately from bindgen so CLI and cargo-metadata features are not
 # enabled in the shipped library through Cargo's workspace feature unification.
 cargo build --locked --release -p spotiflac-mobile
+# iOS consumes only Swift UniFFI bindings. Skip unused Kotlin generation so
+# the dedicated iPhone build does not spend time producing Android outputs.
+if [[ "$PLATFORM" == "ios" ]]; then
+  BINDING_LANGUAGES=(swift)
+else
+  BINDING_LANGUAGES=(kotlin swift)
+fi
 # Bindgen discovers each crate's uniffi.toml through Cargo metadata.
-for language in kotlin swift; do
+for language in "${BINDING_LANGUAGES[@]}"; do
   cargo run --locked -p spotiflac-bindgen -- generate \
     --library "$HOST_LIBRARY" \
     --language "$language" \
@@ -161,34 +168,42 @@ elif [[ "$PLATFORM" == "ios" ]]; then
     echo "Error: iOS builds require macOS and Xcode." >&2
     exit 1
   fi
-  rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+  IOS_TARGETS=(aarch64-apple-ios)
+  if [[ "${SPOTIFLAC_IOS_DEVICE_ONLY:-0}" != "1" ]]; then
+    IOS_TARGETS+=(aarch64-apple-ios-sim x86_64-apple-ios)
+  fi
+  rustup target add "${IOS_TARGETS[@]}"
   export IPHONEOS_DEPLOYMENT_TARGET=16.0
   export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="-isysroot \"$(xcrun --sdk iphoneos --show-sdk-path)\" --target=arm64-apple-ios16.0"
   export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim="-isysroot \"$(xcrun --sdk iphonesimulator --show-sdk-path)\" --target=arm64-apple-ios16.0-simulator"
   export BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios="-isysroot \"$(xcrun --sdk iphonesimulator --show-sdk-path)\" --target=x86_64-apple-ios16.0-simulator"
-  for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
+  for target in "${IOS_TARGETS[@]}"; do
     cargo build --locked --release -p spotiflac-mobile --target "$target"
   done
   HEADERS_DIR="$CARGO_TARGET_DIR/ios/headers"
   FRAMEWORK_DIR="$CARGO_TARGET_DIR/ios/SpotiFLACBackendFFI.xcframework"
-  SIMULATOR_LIBRARY="$CARGO_TARGET_DIR/ios/simulator/libspotiflac_mobile.a"
-  mkdir -p "$HEADERS_DIR" "$(dirname "$SIMULATOR_LIBRARY")"
+  mkdir -p "$HEADERS_DIR"
   cp "$CARGO_TARGET_DIR/bindings/swift/SpotiFLACBackendFFI.h" "$HEADERS_DIR/"
   cp "$CARGO_TARGET_DIR/bindings/swift/SpotiFLACBackendFFI.modulemap" "$HEADERS_DIR/module.modulemap"
-  # Flutter/CocoaPods may request both simulator architectures, even on an
-  # ARM64 Mac. Supply one universal simulator slice.
-  xcrun lipo -create \
-    "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libspotiflac_mobile.a" \
-    "$CARGO_TARGET_DIR/x86_64-apple-ios/release/libspotiflac_mobile.a" \
-    -output "$SIMULATOR_LIBRARY"
+  XCFRAMEWORK_ARGS=(
+    -library "$CARGO_TARGET_DIR/aarch64-apple-ios/release/libspotiflac_mobile.a"
+    -headers "$HEADERS_DIR"
+  )
+  if [[ "${SPOTIFLAC_IOS_DEVICE_ONLY:-0}" != "1" ]]; then
+    SIMULATOR_LIBRARY="$CARGO_TARGET_DIR/ios/simulator/libspotiflac_mobile.a"
+    mkdir -p "$(dirname "$SIMULATOR_LIBRARY")"
+    # Include both Intel and Apple Silicon simulator architectures for local development.
+    xcrun lipo -create \
+      "$CARGO_TARGET_DIR/aarch64-apple-ios-sim/release/libspotiflac_mobile.a" \
+      "$CARGO_TARGET_DIR/x86_64-apple-ios/release/libspotiflac_mobile.a" \
+      -output "$SIMULATOR_LIBRARY"
+    XCFRAMEWORK_ARGS+=(-library "$SIMULATOR_LIBRARY" -headers "$HEADERS_DIR")
+  fi
   # xcodebuild refuses to overwrite an existing generated XCFramework.
   if [[ -d "$FRAMEWORK_DIR" ]]; then
     rm -rf "$FRAMEWORK_DIR"
   fi
-  xcodebuild -create-xcframework \
-    -library "$CARGO_TARGET_DIR/aarch64-apple-ios/release/libspotiflac_mobile.a" -headers "$HEADERS_DIR" \
-    -library "$SIMULATOR_LIBRARY" -headers "$HEADERS_DIR" \
-    -output "$FRAMEWORK_DIR"
+  xcodebuild -create-xcframework "${XCFRAMEWORK_ARGS[@]}" -output "$FRAMEWORK_DIR"
   # CocoaPods does not traverse nested symlinks, including a relocated target/.
   # Stage one pod root that Podfile can resolve before scanning its files.
   cp "$CARGO_TARGET_DIR/bindings/swift/SpotiFLACBackend.swift" "$CARGO_TARGET_DIR/ios/"

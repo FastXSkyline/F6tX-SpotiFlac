@@ -204,10 +204,14 @@ class _HomeSection extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
+              style:
+                  (context.isVitrineStyle
+                          ? Theme.of(context).textTheme.titleLarge
+                          : Theme.of(context).textTheme.titleMedium)
+                      ?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
             ),
           ),
         ),
@@ -244,7 +248,9 @@ class _HomeContinueListeningCard extends ConsumerWidget {
 
     return Material(
       color: colorScheme.primaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.isVitrineStyle ? 8 : 28),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isDesktopPlatform
@@ -258,7 +264,9 @@ class _HomeContinueListeningCard extends ConsumerWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  context.isVitrineStyle ? 4 : 20,
+                ),
                 child: SizedBox.square(
                   dimension: _coverSize,
                   child: PlayerArtwork(
@@ -433,7 +441,7 @@ class _HomeShelfTile extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(context.isVitrineStyle ? 4 : 20),
         child: SizedBox(
           width: _homeShelfCoverSize,
           child: Column(
@@ -782,7 +790,9 @@ class _HomeShortcutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: container,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.isVitrineStyle ? 8 : 24),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:spotiflac/l10n/app_localizations.dart';
 import 'package:spotiflac/models/track.dart';
 import 'package:spotiflac/providers/library_collections_provider.dart';
@@ -79,9 +80,9 @@ void main() {
     );
     expect(
       PlayerArtworkTheme.paletteSource(Uri.file(_coverA).toString()),
-      _coverA,
+      p.normalize(_coverA),
     );
-    expect(PlayerArtworkTheme.paletteSource(_coverA), _coverA);
+    expect(PlayerArtworkTheme.paletteSource(_coverA), p.normalize(_coverA));
     expect(PlayerArtworkTheme.paletteSource('content://media/cover'), isNull);
     expect(PlayerArtworkTheme.paletteSource(null), isNull);
   });
@@ -112,22 +113,22 @@ void main() {
     testWidgets('shows a cached cover scheme from the first frame', (
       tester,
     ) async {
-      palette.cached[_coverA] = red;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = red;
       await tester.pumpWidget(host(_coverA, AppTheme.light()));
       expect(shown(tester), red);
-      expect(palette.requests, [_coverA]);
+      expect(palette.requests, [PlayerArtworkTheme.paletteSource(_coverA)]);
     });
 
     testWidgets('keeps the previous scheme until the next cover resolves, '
         'then moves every role at once', (tester) async {
       final theme = AppTheme.light();
-      palette.cached[_coverA] = red;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = red;
       await tester.pumpWidget(host(_coverA, theme));
       await tester.pumpWidget(host(_coverB, theme));
       await tester.pump(const Duration(seconds: 1));
       expect(shown(tester), red);
 
-      palette.complete(_coverB, green);
+      palette.complete(PlayerArtworkTheme.paletteSource(_coverB)!, green);
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
@@ -147,14 +148,17 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(shown(tester), green);
-      expect(palette.requests, [_coverA, _coverB]);
+      expect(palette.requests, [
+        PlayerArtworkTheme.paletteSource(_coverA),
+        PlayerArtworkTheme.paletteSource(_coverB),
+      ]);
     });
 
     testWidgets('returns to the app scheme without readable artwork', (
       tester,
     ) async {
       final theme = AppTheme.light();
-      palette.cached[_coverA] = red;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = red;
       await tester.pumpWidget(host(_coverA, theme));
       await tester.pumpWidget(host(null, theme));
       await tester.pumpAndSettle();
@@ -165,17 +169,17 @@ void main() {
       expect(shown(tester), red);
       // A cover that cannot be decoded resolves to null.
       await tester.pumpWidget(host(_coverB, theme));
-      palette.complete(_coverB, null);
+      palette.complete(PlayerArtworkTheme.paletteSource(_coverB)!, null);
       await tester.pumpAndSettle();
       expect(shown(tester), theme.colorScheme);
     });
 
     testWidgets('reduced motion swaps the scheme in one step', (tester) async {
       final theme = AppTheme.light();
-      palette.cached[_coverA] = red;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = red;
       await tester.pumpWidget(host(_coverA, theme, reduceMotion: true));
       await tester.pumpWidget(host(_coverB, theme, reduceMotion: true));
-      palette.complete(_coverB, green);
+      palette.complete(PlayerArtworkTheme.paletteSource(_coverB)!, green);
       await tester.pump();
       await tester.pump();
       expect(shown(tester), green);
@@ -187,7 +191,7 @@ void main() {
         Brightness.dark,
       ).copyWith(surface: Colors.black, surfaceContainerLowest: Colors.black);
       final cover = _seeded(Colors.orange, Brightness.dark);
-      palette.cached[_coverA] = cover;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = cover;
       await tester.pumpWidget(
         host(_coverA, AppTheme.dark(dynamicScheme: amoled, isAmoled: true)),
       );
@@ -249,7 +253,7 @@ void main() {
     testWidgets('the Material player bar takes the cover scheme', (
       tester,
     ) async {
-      palette.cached[_coverA] = cover;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = cover;
       await tester.pumpWidget(
         app(
           const Scaffold(bottomNavigationBar: DesktopPlayerBar()),
@@ -284,7 +288,7 @@ void main() {
     testWidgets('the Material mini player takes the cover scheme', (
       tester,
     ) async {
-      palette.cached[_coverA] = cover;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = cover;
       await tester.pumpWidget(
         app(
           const Scaffold(bottomNavigationBar: MiniPlayer()),
@@ -314,7 +318,7 @@ void main() {
               null,
             ),
       );
-      palette.cached[_coverA] = cover;
+      palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = cover;
       await tester.pumpWidget(app(const NowPlayingScreen(), spotiflac: false));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -336,7 +340,7 @@ void main() {
       ('mini player', const Scaffold(bottomNavigationBar: MiniPlayer())),
     ]) {
       testWidgets('the SpotiFLAC $name keeps its own theme', (tester) async {
-        palette.cached[_coverA] = cover;
+        palette.cached[PlayerArtworkTheme.paletteSource(_coverA)!] = cover;
         await tester.pumpWidget(app(home, spotiflac: true));
         await tester.pumpAndSettle();
         expect(find.byType(PlayerArtworkTheme), findsNothing);

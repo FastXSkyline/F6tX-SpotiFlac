@@ -13,6 +13,8 @@ import 'package:spotiflac/providers/extension_provider.dart';
 final _log = AppLogger('StoreProvider');
 final RegExp _leadingVersionPrefix = RegExp(r'^v');
 const _registryUrlPrefKey = 'store_registry_url';
+const _defaultRegistryUrl =
+    'https://raw.githubusercontent.com/FastXSkyline/F6tX-SpotiFlac/feat/vitrine-inspired-ios-experience/extension_registry/registry.json';
 
 int _compareVersions(String v1, String v2) {
   final parts1 = v1.replaceAll(_leadingVersionPrefix, '').split('.');
@@ -226,27 +228,27 @@ class RepoNotifier extends Notifier<RepoState> {
 
   Future<void> _initialize(String cacheDir) async {
     final prefs = await SharedPreferences.getInstance();
-    final savedUrl = prefs.getString(_registryUrlPrefKey) ?? '';
+    final savedUrl = (prefs.getString(_registryUrlPrefKey) ?? '').trim();
+    final registryUrl = savedUrl.isEmpty ? _defaultRegistryUrl : savedUrl;
 
     state = state.copyWith(
       isLoading: true,
       clearError: true,
-      registryUrl: savedUrl,
+      registryUrl: registryUrl,
     );
 
     try {
       await ref.read(extensionProvider.notifier).ensureInitialized();
       await PlatformBridge.initExtensionRepo(cacheDir);
 
-      if (savedUrl.isNotEmpty) {
-        await PlatformBridge.setRepoRegistryUrl(savedUrl);
-        await refresh();
+      await PlatformBridge.setRepoRegistryUrl(registryUrl);
+      await refresh(forceRefresh: savedUrl.isEmpty);
+      if (state.error == null && savedUrl.isEmpty) {
+        await prefs.setString(_registryUrlPrefKey, registryUrl);
       }
 
       state = state.copyWith(isInitialized: true, isLoading: false);
-      _log.i(
-        'Extension store initialized (registryUrl: ${savedUrl.isEmpty ? "not set" : savedUrl})',
-      );
+      _log.i('Extension store initialized (registryUrl: $registryUrl)');
     } catch (e) {
       _log.e('Failed to initialize store: $e');
       state = state.copyWith(isLoading: false, error: e.toString());

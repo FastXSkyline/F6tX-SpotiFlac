@@ -29,6 +29,10 @@ vendored.
   biquads, plus input gain, balance, a compressor and a limiter. It accepts 5, 10,
   15 or 31 bands with gains from -24 to 24 dB, the same limits as the
   Android fork.
+- The Apple DSP also provides a user-adjustable room reverb (0–100%). Its
+  delay buffers are allocated during tap preparation, not in the real-time
+  render callback. The control is shown on iOS and macOS and requires the
+  Equalizer master switch to be enabled.
 
 ### External playback
 

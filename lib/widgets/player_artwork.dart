@@ -56,7 +56,7 @@ class PlayerArtwork extends StatelessWidget {
     }
     if (uri.startsWith('file://') || p.isAbsolute(uri)) {
       final path = uri.startsWith('file://')
-          ? Uri.parse(uri).toFilePath()
+          ? Uri.parse(uri).toFilePath(windows: Platform.isWindows)
           : uri;
       return Image.file(
         File(path),

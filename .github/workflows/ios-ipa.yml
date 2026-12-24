@@ -1,0 +1,201 @@
+name: Build iOS IPA
+# Fork pipeline: iPhone device build only; no Android/Desktop jobs or cache restore.
+
+on:
+  push:
+    branches:
+      - feat/vitrine-inspired-ios-experience
+    paths:
+      - '.github/workflows/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'ios/**'
+      - 'rust_backend/**'
+      - 'third_party/audio_service/**'
+      - 'third_party/spotiflac_discord/**'
+      - 'scripts/build_ios.sh'
+      - 'scripts/build_rust_backend.sh'
+      - 'scripts/prepare_flutter_sdk.dart'
+      - 'scripts/prepare_release_config.py'
+      - 'scripts/check_backend_ios.py'
+      - 'scripts/test_check_backend_ios.py'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.fvmrc'
+      - '.release-defines.json'
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Branch, tag, or commit to build'
+        required: true
+        default: 'feat/vitrine-inspired-ios-experience'
+
+permissions:
+  contents: read
+
+concurrency:
+  # A stale runner for an earlier commit must not block the latest build.
+  group: ios-ipa-device-only-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios-ipa:
+    name: Build unsigned iOS IPA
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      SPOTIFLAC_DISCORD_SDK: "0"
+      FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
+      FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
+      SPOTIFLAC_IOS_DEVICE_ONLY: "1"
+      # Keep CI builds parallel and avoid the expensive single-unit thin-LTO link.
+      # opt-level 2 remains optimized for release while substantially reducing clean-build time.
+      CARGO_BUILD_JOBS: "3"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      SPOTIFLAC_DISTRIBUTION_REPO: ${{ vars.DISTRIBUTION_REPO || 'spotiflac-app/spotiflac-releases' }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+
+      - name: Record source version
+        id: source
+        run: |
+          echo "sha=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_OUTPUT"
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n 1)"
+          if [ -z "$version" ]; then
+            echo "Could not read the app version from pubspec.yaml" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building SpotiFLAC $version from $(git rev-parse HEAD)"
+
+      - name: Configure public release endpoints
+        run: python3 scripts/prepare_release_config.py
+
+      - name: Select Xcode 26.1.1
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.1.1.app
+          xcodebuild -version
+
+      - name: Install iOS 26.1 platform
+        run: |
+          if ! xcrun simctl list runtimes | grep -q 'iOS 26.1'; then
+            xcodebuild -downloadPlatform iOS
+          fi
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+
+      - name: Activate pinned Rust toolchain
+        working-directory: rust_backend
+        run: rustup show
+
+      - name: Build Rust iOS backend
+        run: bash scripts/build_ios.sh
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Prepare patched Flutter framework
+        run: dart scripts/prepare_flutter_sdk.dart
+
+      - name: Normalize FFmpeg plugin shell scripts
+        run: |
+          find "$HOME/.pub-cache/hosted" -path "*ffmpeg_kit_flutter_new_audio*/scripts/*.sh" -type f -print0 |
+            while IFS= read -r -d '' file; do
+              perl -pi -e 's/\r$//' "$file"
+              chmod +x "$file"
+            done
+
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons
+
+      - name: Install iOS pods
+        working-directory: ios
+        run: pod install
+
+      - name: Diagnose Xcode release build settings
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Runner.xcodeproj \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -showBuildSettings \
+            BUILD_DIR="$PWD/build/ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/xcode-build-settings.log" 2>&1 || { cat "$RUNNER_TEMP/xcode-build-settings.log"; exit 1; }
+          grep -E 'TARGET_BUILD_DIR =|PRODUCT_BUNDLE_IDENTIFIER =|CODE_SIGNING_ALLOWED =' "$RUNNER_TEMP/xcode-build-settings.log" | head -n 12
+
+      - name: Configure Flutter iOS release
+        run: |
+          flutter build ios --release --no-codesign --config-only --target lib/main.dart \
+            --dart-define="GIT_COMMIT=$(git rev-parse --short=8 HEAD)" \
+            --dart-define-from-file=.release-defines.json
+
+      - name: Archive iOS application
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath ios/build/Runner.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""
+
+      - name: Audit archived Rust iOS application
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_check_backend_ios.py'
+          python3 scripts/check_backend_ios.py \
+            ios/build/Runner.xcarchive/Products/Applications/Runner.app \
+            --dsym ios/build/Runner.xcarchive/dSYMs/Runner.app.dSYM \
+            --backend rust --archs arm64 --platform ios --release
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app="ios/build/Runner.xcarchive/Products/Applications/Runner.app"
+          test -d "$app"
+          mkdir -p build/ios/ipa
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          mkdir "$staging/Payload"
+          ditto "$app" "$staging/Payload/Runner.app"
+          ditto -c -k --sequesterRsrc --keepParent "$staging/Payload" \
+            "build/ios/ipa/SpotiFLAC-${{ steps.source.outputs.version }}-ios-unsigned.ipa"
+          (
+            cd build/ios/ipa
+            shasum -a 256 SpotiFLAC-*.ipa > SHA256SUMS-ios.txt
+            printf 'commit=%s\nversion=%s\nsigning=unsigned\n' \
+              "${{ steps.source.outputs.sha }}" "${{ steps.source.outputs.version }}" \
+              > BUILD-METADATA.txt
+          )
+          unzip -l build/ios/ipa/SpotiFLAC-*.ipa | grep -m 1 'Payload/Runner.app/Info.plist'
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spotiflac-ios-unsigned-${{ steps.source.outputs.version }}-${{ steps.source.outputs.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            build/ios/ipa/SpotiFLAC-*.ipa
+            build/ios/ipa/SHA256SUMS-ios.txt
+            build/ios/ipa/BUILD-METADATA.txt

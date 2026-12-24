@@ -37,6 +37,17 @@ import Foundation
     assert(abs(20 * log10(preamp / flat) + 6) < 0.02)
     let compressed = rms(engine(["compressor": true, "threshold": -30.0, "ratio": 10.0]), amplitude: 0.8, seconds: 2)
     assert(compressed < 0.15, "Compressor must attenuate sustained loud audio")
+    let reverb = engine(["reverb": 70.0])
+    var reverbFrame = [1.0, 1.0]
+    reverb.processFrame(&reverbFrame, channels: 2)
+    var reverbTail = 0.0
+    for _ in 0..<12000 {
+      reverbFrame = [0.0, 0.0]
+      reverb.processFrame(&reverbFrame, channels: 2)
+      reverbTail = max(reverbTail, max(abs(reverbFrame[0]), abs(reverbFrame[1])))
+      assert(reverbFrame.allSatisfy { $0.isFinite })
+    }
+    assert(reverbTail > 1e-5, "Reverb must produce a decaying room tail")
     let limiter = engine(["inputGain": 12.0, "limiter": true])
     var frame = [Double](repeating: 1, count: 2)
     limiter.processFrame(&frame, channels: 2)
@@ -64,6 +75,6 @@ import Foundation
         assert(frame.allSatisfy { $0.isFinite && abs($0) <= pow(10, -0.5 / 20) + 1e-9 })
       }
     }
-    print("PASS: flat, gain, preamp, compressor, limiter, pan, mono, bypass and 31-band multi-rate stability")
+    print("PASS: flat, gain, preamp, compressor, reverb tail, limiter, pan, mono, bypass and 31-band multi-rate stability")
   }
 }

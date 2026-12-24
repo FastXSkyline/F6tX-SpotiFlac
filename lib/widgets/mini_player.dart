@@ -139,6 +139,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
     final controller = ref.read(musicPlayerControllerProvider);
     final colorScheme = Theme.of(context).colorScheme;
     final spotiflac = context.isSpotiFLAC;
+    final vitrine = context.isVitrineStyle;
     final expressive = materialExpressiveEnabled(context);
     final compact = spotiflac && widget.compact;
     // Frosted and flat glass levels run on constrained Android hardware. They
@@ -177,9 +178,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
               ),
       ),
       child: Material(
-        color: spotiflac
+        color: vitrine
+            ? const Color(0xff282828)
+            : spotiflac
             ? Colors.transparent
             : settingsGroupColor(context).withValues(alpha: 0.72),
+        borderRadius: vitrine ? BorderRadius.circular(8) : null,
+        clipBehavior: vitrine ? Clip.antiAlias : Clip.none,
         child: InkWell(
           onTap: _openNowPlaying,
           child: Column(
@@ -202,7 +207,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody> {
                       tag: kNowPlayingArtworkHeroTag,
                       child: ClipRRect(
                         key: _artworkKey,
-                        borderRadius: BorderRadius.circular(spotiflac ? 6 : 12),
+                        borderRadius: BorderRadius.circular(
+                          vitrine
+                              ? 4
+                              : spotiflac
+                              ? 6
+                              : 12,
+                        ),
                         child: SizedBox(
                           width: context.tokens.coverMini,
                           height: context.tokens.coverMini,

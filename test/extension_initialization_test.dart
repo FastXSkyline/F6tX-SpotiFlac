@@ -318,10 +318,18 @@ void main() {
     var repositoryInitializations = 0;
     messenger.setMockMethodCallHandler(backend, (call) async {
       if (call.method == 'setLoggingEnabled') return null;
-      expect(call.method, 'initExtensionRepo');
-      expect(container.read(extensionProvider).isInitialized, isTrue);
-      repositoryInitializations++;
-      return null;
+      switch (call.method) {
+        case 'initExtensionRepo':
+          expect(container.read(extensionProvider).isInitialized, isTrue);
+          repositoryInitializations++;
+          return null;
+        case 'setRepoRegistryUrl':
+          return null;
+        case 'getRepoExtensions':
+          return <Map<String, dynamic>>[];
+        default:
+          throw StateError('Unexpected backend call: ${call.method}');
+      }
     });
     final repository = container.read(repoProvider.notifier);
     await repository.initialize('/cache/store');
@@ -349,6 +357,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final calls = <String>[];
+      var registryUrlUpdates = 0;
       const url = 'https://example.com/registry.json';
       messenger.setMockMethodCallHandler(backend, (call) async {
         if (call.method == 'setLoggingEnabled') return null;
@@ -358,7 +367,11 @@ void main() {
             expect(container.read(extensionProvider).isInitialized, isTrue);
             return null;
           case 'setRepoRegistryUrl':
-            expect(container.read(repoProvider).isInitialized, isTrue);
+            registryUrlUpdates++;
+            expect(
+              container.read(repoProvider).isInitialized,
+              registryUrlUpdates > 1,
+            );
             return null;
           case 'getRepoRegistryUrl':
             return url;
@@ -380,6 +393,8 @@ void main() {
       await repository.setRegistryUrl(url);
       expect(calls, [
         'initExtensionRepo',
+        'setRepoRegistryUrl',
+        'getRepoExtensions',
         'setRepoRegistryUrl',
         'getRepoRegistryUrl',
         'getRepoExtensions',

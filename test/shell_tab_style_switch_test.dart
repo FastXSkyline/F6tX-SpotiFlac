@@ -20,7 +20,7 @@ void main() {
       'switching styles keeps the tab, not the index (store: $showStore)',
       () {
         final materialSettings = showStore ? 3 : 2;
-        final spotiflacSearch = showStore ? 3 : 2;
+        const spotiflacSearch = 1;
         final spotiflacSettings = showStore ? 4 : 3;
 
         // Material Settings stays Settings instead of becoming Search.
@@ -45,10 +45,14 @@ void main() {
           switched(spotiflacSearch, fromSpotiFLAC: true, showStore: showStore),
           0,
         );
-        for (final index in [0, 1, if (showStore) 2]) {
+        for (final (materialIndex, spotiflacIndex) in [
+          (0, 0),
+          (1, 2),
+          if (showStore) (2, 3),
+        ]) {
           expect(
-            switched(index, fromSpotiFLAC: false, showStore: showStore),
-            index,
+            switched(materialIndex, fromSpotiFLAC: false, showStore: showStore),
+            spotiflacIndex,
           );
         }
         // SpotiFLAC phones have no Settings destination.
@@ -65,7 +69,8 @@ void main() {
     );
   }
 
-  test('SpotiFLAC Search maps to its own tab', () {
-    expect(shellTabAt(2, spotiflac: true, showStore: false), ShellTab.search);
+  test('SpotiFLAC Search follows Home and precedes Library', () {
+    expect(shellTabAt(1, spotiflac: true, showStore: false), ShellTab.search);
+    expect(shellTabAt(2, spotiflac: true, showStore: false), ShellTab.library);
   });
 }

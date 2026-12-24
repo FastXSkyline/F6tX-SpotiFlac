@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:spotiflac/widgets/app_snack_bar.dart';
 import 'package:spotiflac/screens/track_history_snapshot.dart';
 import 'package:spotiflac/theme/app_tokens.dart';
@@ -61,6 +62,7 @@ import 'package:spotiflac/screens/artist_screen.dart';
 import 'package:spotiflac/screens/extension_collection_screens.dart';
 import 'package:spotiflac/controllers/home_search_logic.dart';
 import 'package:spotiflac/services/csv_import_service.dart';
+import 'package:spotiflac/services/spotify_export_import_service.dart';
 import 'package:spotiflac/services/cover_download_service.dart';
 import 'package:spotiflac/services/downloaded_embedded_cover_resolver.dart';
 import 'package:spotiflac/services/shell_navigation_service.dart';
@@ -264,10 +266,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     final extState = ref.read(extensionProvider);
     final exploreState = ref.read(exploreProvider);
+    final usesImportedSpotifyFeed =
+        ref.read(settingsProvider).homeFeedProvider ==
+        SpotifyExportImportService.homeFeedProviderId;
     final hasHomeFeedExtension = extState.extensions.any(
       (e) => e.enabled && e.hasHomeFeed,
     );
-    if (hasHomeFeedExtension &&
+    if ((usesImportedSpotifyFeed || hasHomeFeedExtension) &&
         !exploreState.hasContent &&
         !exploreState.isLoading) {
       ref.read(exploreProvider.notifier).fetchHomeFeed();
@@ -785,6 +790,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
     final hasExploreContent =
         _showsHome &&
         ref.watch(exploreProvider.select((s) => s.sections.isNotEmpty));
+    final homeFeedError = _showsHome
+        ? ref.watch(exploreProvider.select((s) => s.error))
+        : null;
     final explorePending =
         _showsHome &&
         ref.watch(
@@ -792,8 +800,17 @@ class _HomeTabState extends ConsumerState<HomeTab>
             (s) => s.isLoading || (s.lastFetched == null && s.error == null),
           ),
         );
+    final usesImportedSpotifyFeed = ref.watch(
+      settingsProvider.select(
+        (settings) =>
+            settings.homeFeedProvider ==
+            SpotifyExportImportService.homeFeedProviderId,
+      ),
+    );
     final hasHomeFeedExtension =
-        _showsHome && ref.watch(homeFeedExtensionProvider) != null;
+        _showsHome &&
+        (usesImportedSpotifyFeed ||
+            ref.watch(homeFeedExtensionProvider) != null);
     final homeFeedDisabled =
         _showsHome &&
         ref.watch(
@@ -875,6 +892,17 @@ class _HomeTabState extends ConsumerState<HomeTab>
         !homeFeedDisabled &&
         !hasExploreContent &&
         (isSearchProviderLoading || (hasHomeFeedExtension && explorePending));
+    final showExploreError =
+        _showsHome &&
+        !hasActualResults &&
+        !isLoading &&
+        !hasActiveSearchSurface &&
+        !showRecentAccess &&
+        !homeFeedDisabled &&
+        !hasExploreContent &&
+        homeFeedError != null;
+    // Keep local Home sections available when the online feed fails.
+    // The feed error is rendered separately below.
     final showFeedSurface = showExplore || showExploreLoading;
     // Only a surface with a search field asks for a search provider. The
     // SpotiFLAC Home browses without one, so it never stops at this prompt.
@@ -953,7 +981,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
       child: Scaffold(
         body: AppRefreshIndicator(
           onRefresh: () => ref.read(exploreProvider.notifier).refresh(),
-          notificationPredicate: (notification) => showExplore,
+          notificationPredicate: (notification) =>
+              showExplore || showExploreError,
           child: CustomScrollView(
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1003,6 +1032,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
               ),
               if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
               if (showExploreLoading) _buildExploreLoadingSliver(),
+              if (showExploreError) _buildExploreErrorSliver(homeFeedError),
               if (_showsSearch && !showLibraryResults)
                 _buildSearchResultsSliver(
                   colorScheme: colorScheme,

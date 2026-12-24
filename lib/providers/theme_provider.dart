@@ -4,18 +4,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spotiflac/models/theme_settings.dart';
 
 final initialThemeSettingsProvider = Provider<ThemeSettings>(
-  (ref) => ThemeSettings(style: defaultAppThemeStyle()),
+  (ref) => ThemeSettings(
+    style: defaultAppThemeStyle(),
+    themeMode: defaultAppThemeMode(),
+    spotiflacAccent: defaultAppThemeAccent(),
+  ),
 );
 
 ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
+  final style = themeStyleFromString(prefs.getString(kThemeStyleKey));
   return ThemeSettings(
-    themeMode: themeModeFromString(prefs.getString(kThemeModeKey)),
+    themeMode:
+        prefs.getString(kThemeModeKey) == null && style == AppThemeStyle.vitrine
+        ? ThemeMode.dark
+        : themeModeFromString(prefs.getString(kThemeModeKey)),
     useDynamicColor: prefs.getBool(kUseDynamicColorKey) ?? true,
     seedColorValue: prefs.getInt(kSeedColorKey) ?? kDefaultSeedColor,
     useAmoled: prefs.getBool(kUseAmoledKey) ?? false,
-    style: themeStyleFromString(prefs.getString(kThemeStyleKey)),
+    style: style,
     spotiflacAccent: spotiflacAccentFromString(
       prefs.getString(kSpotiFLACAccentKey),
+      fallback: style == AppThemeStyle.vitrine
+          ? SpotiFLACAccent.green
+          : SpotiFLACAccent.red,
     ),
     useSystemFont: prefs.getBool(kUseSystemFontKey) ?? false,
     customFontId: prefs.getString(kCustomFontIdKey) ?? '',

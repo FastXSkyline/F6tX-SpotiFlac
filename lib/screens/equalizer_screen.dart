@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -461,6 +462,30 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
               ],
             ),
           ),
+          if (Platform.isIOS || Platform.isMacOS) ...[
+            section(
+              SettingsSectionHeader(title: context.l10n.equalizerEffects),
+            ),
+            section(
+              SettingsGroup(
+                children: [
+                  _SliderTile(
+                    icon: Icons.surround_sound_outlined,
+                    title: context.l10n.equalizerReverb,
+                    subtitle: context.l10n.equalizerReverbDescription,
+                    value: settings.reverb,
+                    min: 0,
+                    max: 100,
+                    step: 1,
+                    unit: '%',
+                    signed: false,
+                    last: true,
+                    onChanged: (v) => update(settings.copyWith(reverb: v)),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (spotiflac) ...[
             // iOS keeps a destructive command in its own group at the end.
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
