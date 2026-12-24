@@ -87,8 +87,15 @@ esac
 # Build separately from bindgen so CLI and cargo-metadata features are not
 # enabled in the shipped library through Cargo's workspace feature unification.
 cargo build --locked --release -p spotiflac-mobile
+# iOS consumes only Swift UniFFI bindings. Skip unused Kotlin generation so
+# the dedicated iPhone build does not spend time producing Android outputs.
+if [[ "$PLATFORM" == "ios" ]]; then
+  BINDING_LANGUAGES=(swift)
+else
+  BINDING_LANGUAGES=(kotlin swift)
+fi
 # Bindgen discovers each crate's uniffi.toml through Cargo metadata.
-for language in kotlin swift; do
+for language in "${BINDING_LANGUAGES[@]}"; do
   cargo run --locked -p spotiflac-bindgen -- generate \
     --library "$HOST_LIBRARY" \
     --language "$language" \
