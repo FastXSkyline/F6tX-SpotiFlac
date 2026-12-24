@@ -1,4 +1,5 @@
 name: Build iOS IPA
+# Fork pipeline: iPhone device build only; no Android/Desktop jobs or cache restore.
 
 on:
   push:
