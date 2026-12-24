@@ -49,6 +49,12 @@ jobs:
       FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
       FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
       SPOTIFLAC_IOS_DEVICE_ONLY: "1"
+      # Keep CI builds parallel and avoid the expensive single-unit thin-LTO link.
+      # opt-level 2 remains optimized for release while substantially reducing clean-build time.
+      CARGO_BUILD_JOBS: "3"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       SPOTIFLAC_DISTRIBUTION_REPO: ${{ vars.DISTRIBUTION_REPO || 'spotiflac-app/spotiflac-releases' }}
 
     steps:
